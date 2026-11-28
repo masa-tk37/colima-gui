@@ -63,7 +63,8 @@ final class AppAssembly {
       vmController: vmController,
       host: .current,
       homeDirectory: home.path,
-      directoryExists: MachineController.directoryExistsOnDisk
+      directoryExists: MachineController.directoryExistsOnDisk,
+      addressSource: DHCPLeaseReader()
     )
     terminal = TerminalModel(launcher: launcher, defaults: .standard)
   }
@@ -91,6 +92,13 @@ final class AppAssembly {
           machines.setCadence(cadence)
         }
       }
+    }
+  }
+
+  func forceRefreshAgent() async -> String? {
+    switch await agent.updater.forceRefresh() {
+    case .updated: return nil
+    case .failed(let message): return message
     }
   }
 

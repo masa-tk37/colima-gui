@@ -40,12 +40,20 @@ public enum VMSettingsValidator {
 
     let cpus = parseWholeNumber(input.cpus)
     if cpus == nil {
-      errors.append(SettingsFieldError(field: .cpu, message: String(localized: "Enter a whole number of 1 or more for CPU.", bundle: #bundle)))
+      errors.append(
+        SettingsFieldError(
+          field: .cpu,
+          message: String(localized: "Enter a whole number of 1 or more for CPU.", bundle: #bundle))
+      )
     }
 
     let memory = parseDecimal(input.memoryGiB)
     if memory == nil {
-      errors.append(SettingsFieldError(field: .memory, message: String(localized: "Enter a number of 1 or more (GiB) for memory.", bundle: #bundle)))
+      errors.append(
+        SettingsFieldError(
+          field: .memory,
+          message: String(
+            localized: "Enter a number of 1 or more (GiB) for memory.", bundle: #bundle)))
     }
 
     let disk = parseWholeNumber(input.diskGiB)
@@ -54,11 +62,18 @@ public enum VMSettingsValidator {
         errors.append(
           SettingsFieldError(
             field: .disk,
-            message: String(localized: "The disk cannot be smaller than the current \(floor) GiB. To shrink it, recreate the VM.", bundle: #bundle)
+            message: String(
+              localized:
+                "The disk cannot be smaller than the current \(floor) GiB. To shrink it, recreate the VM.",
+              bundle: #bundle)
           ))
       }
     } else {
-      errors.append(SettingsFieldError(field: .disk, message: String(localized: "Enter a whole number of 1 or more (GiB) for the disk.", bundle: #bundle)))
+      errors.append(
+        SettingsFieldError(
+          field: .disk,
+          message: String(
+            localized: "Enter a whole number of 1 or more (GiB) for the disk.", bundle: #bundle)))
     }
 
     guard errors.isEmpty, let cpus, let memory, let disk else {

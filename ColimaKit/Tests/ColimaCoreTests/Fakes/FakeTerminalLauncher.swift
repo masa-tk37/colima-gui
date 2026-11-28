@@ -7,7 +7,7 @@ final class FakeTerminalLauncher: TerminalLauncher {
   enum Call: Equatable {
     case availability(TerminalChoice)
     case application(URL)
-    case openShell(MachineName, TerminalChoice)
+    case openShell(MachineName, workdir: String?, TerminalChoice)
   }
 
   struct Config: Sendable {
@@ -54,12 +54,16 @@ final class FakeTerminalLauncher: TerminalLauncher {
     }
   }
 
-  func openShell(for name: MachineName, in choice: TerminalChoice) async -> Result<Void, ShellLaunchError> {
+  func openShell(for name: MachineName, workdir: String?, in choice: TerminalChoice) async
+    -> Result<Void, ShellLaunchError>
+  {
     let (result, hook) = state.withLock { state in
-      state.calls.append(.openShell(name, choice))
+      state.calls.append(.openShell(name, workdir: workdir, choice))
       let results = state.config.openShell
       defer { state.openShellCount += 1 }
-      return (results[min(state.openShellCount, results.count - 1)], state.config.beforeOpenShellReturns)
+      return (
+        results[min(state.openShellCount, results.count - 1)], state.config.beforeOpenShellReturns
+      )
     }
     await hook?()
     return result

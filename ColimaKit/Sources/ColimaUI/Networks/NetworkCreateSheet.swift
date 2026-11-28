@@ -24,13 +24,21 @@ struct NetworkCreateSheet: View {
     VStack(spacing: 0) {
       Form {
         Section {
-          TextField(LocalizedStringResource("Name", bundle: #bundle), text: $form.name, prompt: Text(verbatim: "my-network"))
-            .focused($focusedField, equals: .name)
+          TextField(
+            LocalizedStringResource("Name", bundle: #bundle), text: $form.name,
+            prompt: Text(verbatim: "my-network")
+          )
+          .focused($focusedField, equals: .name)
           fieldErrors(.name)
-          TextField(LocalizedStringResource("Subnet (optional)", bundle: #bundle), text: $form.subnet, prompt: Text(verbatim: "172.28.0.0/16"))
-            .focused($focusedField, equals: .subnet)
+          TextField(
+            LocalizedStringResource("Subnet (optional)", bundle: #bundle), text: $form.subnet,
+            prompt: Text(verbatim: "172.28.0.0/16")
+          )
+          .focused($focusedField, equals: .subnet)
           fieldErrors(.subnet)
-          LabeledContent(LocalizedStringResource("Driver", bundle: #bundle)) { Text(verbatim: "bridge") }
+          LabeledContent(LocalizedStringResource("Driver", bundle: #bundle)) {
+            Text(verbatim: "bridge")
+          }
         } header: {
           Text("Create network", bundle: #bundle)
         }
@@ -114,7 +122,9 @@ struct NetworkCreateSheet: View {
       }
     case .busy:
       Label {
-        Text("Another network is being created. Wait for it to finish, then try again.", bundle: #bundle)
+        Text(
+          "Another network is being created. Wait for it to finish, then try again.",
+          bundle: #bundle)
       } icon: {
         Image(systemName: "info.circle.fill").foregroundStyle(.secondary)
       }

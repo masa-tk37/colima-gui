@@ -26,32 +26,43 @@ public struct DockerGateView: View {
 
   public var body: some View {
     let availability = controller.dockerAvailability
-    VStack(spacing: 16) {
+    VStack(spacing: 0) {
       if let failure = controller.lastFailure, failure.id != dismissedFailureID {
         OperationFailureView(failure: failure, onDismiss: { dismissedFailureID = failure.id })
           .frame(maxWidth: 560)
+          .padding()
       }
-      content(for: availability)
-      if controller.dataDiskMayRemain, availability.isAwaitingUserAction {
-        DataDiskRecoveryView(
-          canRetry: controller.canRetryRecreate,
-          retryResult: retryRecreateResult,
-          retry: requestRetryRecreate
-        )
-        .frame(maxWidth: 560)
+      GeometryReader { geometry in
+        ScrollView {
+          VStack(spacing: 16) {
+            content(for: availability)
+            if controller.dataDiskMayRemain, availability.isAwaitingUserAction {
+              DataDiskRecoveryView(
+                canRetry: controller.canRetryRecreate,
+                retryResult: retryRecreateResult,
+                retry: requestRetryRecreate
+              )
+              .frame(maxWidth: 560)
+            }
+          }
+          .padding()
+          .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+        }
       }
     }
-    .padding()
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
   @ViewBuilder
   private func content(for availability: DockerAvailability) -> some View {
     switch availability {
     case .ready:
-      unavailable(LocalizedStringResource("Can't connect to the Docker engine", bundle: #bundle), systemImage: "exclamationmark.triangle",
-        message: Text(verbatim: engineMessage)
+      let reason = engineMessage
+      unavailable(
+        LocalizedStringResource("Can't connect to the Docker engine", bundle: #bundle),
+        systemImage: "exclamationmark.triangle",
+        message: Text(verbatim: reason)
       ) {
+        ErrorDetailsButton(reason: reason)
         retryButton { await retry() }
       }
     case .colimaMissing(let searched):
@@ -59,18 +70,23 @@ public struct DockerGateView: View {
         Task { await controller.redetectToolchain() }
       }
     case .vmStopped:
-      unavailable(LocalizedStringResource("The VM is stopped", bundle: #bundle), systemImage: "pause.circle",
+      unavailable(
+        LocalizedStringResource("The VM is stopped", bundle: #bundle), systemImage: "pause.circle",
         message: Text("Start the VM to use Docker.", bundle: #bundle)
       ) {
         Button(LocalizedStringResource("Start", bundle: #bundle)) { controller.start() }
           .buttonStyle(.borderedProminent)
       }
     case .vmAbsent:
-      unavailable(LocalizedStringResource("The VM hasn't been created", bundle: #bundle), systemImage: "shippingbox",
+      unavailable(
+        LocalizedStringResource("The VM hasn't been created", bundle: #bundle),
+        systemImage: "shippingbox",
         message: Text("You can create a VM with the default settings.", bundle: #bundle)
       ) {
-        Button(LocalizedStringResource("Create", bundle: #bundle)) { controller.create(controller.creationDefaults()) }
-          .buttonStyle(.borderedProminent)
+        Button(LocalizedStringResource("Create", bundle: #bundle)) {
+          controller.create(controller.creationDefaults())
+        }
+        .buttonStyle(.borderedProminent)
       }
     case .vmBusy:
       busy
@@ -88,8 +104,10 @@ public struct DockerGateView: View {
   private var busy: some View {
     if let operation = controller.activeOperation {
       OperationOutputView(
-        operation: operation, record: controller.latestRecord, abort: { controller.abortOperation() })
-        .frame(maxWidth: 560)
+        operation: operation, record: controller.latestRecord,
+        abort: { controller.abortOperation() }
+      )
+      .frame(maxWidth: 560)
     } else {
       ProgressView(LocalizedStringResource("Working on the VM", bundle: #bundle))
     }
@@ -98,8 +116,11 @@ public struct DockerGateView: View {
   @ViewBuilder
   private func unknown(reason: String?) -> some View {
     if let reason {
-      unavailable(LocalizedStringResource("Can't check the VM status", bundle: #bundle), systemImage: "questionmark.circle", message: Text(verbatim: reason)
+      unavailable(
+        LocalizedStringResource("Can't check the VM status", bundle: #bundle),
+        systemImage: "questionmark.circle", message: Text(verbatim: reason)
       ) {
+        ErrorDetailsButton(reason: reason)
         retryButton { await controller.refreshState() }
       }
     } else {
@@ -116,7 +137,7 @@ public struct DockerGateView: View {
     ContentUnavailableView {
       Label(title, systemImage: systemImage)
     } description: {
-      message
+      message.lineLimit(2)
     } actions: {
       actions()
     }
@@ -137,7 +158,9 @@ struct ColimaMissingView: View {
 
   var body: some View {
     ContentUnavailableView {
-      Label(LocalizedStringResource("Colima not found", bundle: #bundle), systemImage: "exclamationmark.triangle")
+      Label(
+        LocalizedStringResource("Colima not found", bundle: #bundle),
+        systemImage: "exclamationmark.triangle")
     } description: {
       VStack(spacing: 8) {
         Text("Install Colima, then detect it again.", bundle: #bundle)

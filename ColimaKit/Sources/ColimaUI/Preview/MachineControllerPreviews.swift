@@ -31,13 +31,17 @@
     }
 
     static let createInput = MachineFormInput(
-      name: PreviewMachineData.creating.rawValue, templateID: "ubuntu", cpus: "2", memoryGiB: "4", diskGiB: "50")
+      name: PreviewMachineData.creating.rawValue, templateID: "ubuntu", cpus: "2", memoryGiB: "4",
+      diskGiB: "50")
 
     static func make(_ scenario: Scenario) async -> MachineControllerScene {
       let cli = PreviewLimaCLI()
-      let host = scenario == .pendingMemoryWarning ? PreviewMachineData.constrainedHost : PreviewMachineData.host
+      let host =
+        scenario == .pendingMemoryWarning
+        ? PreviewMachineData.constrainedHost : PreviewMachineData.host
       let controller = MachineController(
-        cli: cli, host: host, homeDirectory: PreviewMachineData.homeDirectory, directoryExists: { _ in true })
+        cli: cli, host: host, homeDirectory: PreviewMachineData.homeDirectory,
+        directoryExists: { _ in true })
       let scene = MachineControllerScene(controller: controller, cli: cli)
 
       switch scenario {
@@ -50,7 +54,9 @@
         }
         await controller.refreshNow()
       case .listFailed:
-        cli.configure { $0.listing = .failure(.nonZeroExit(code: 1, output: PreviewMachineData.listFailureOutput)) }
+        cli.configure {
+          $0.listing = .failure(.nonZeroExit(code: 1, output: PreviewMachineData.listFailureOutput))
+        }
         await controller.refreshNow()
       case .mixed:
         await scene.read(PreviewMachineData.mixedListing)
@@ -131,7 +137,9 @@
 
     fileprivate func cancelCreate() async {
       let name = PreviewMachineData.creating
-      await PreviewSettle.until("the create could be cancelled") { controller.canCancelCreate(name) }
+      await PreviewSettle.until("the create could be cancelled") {
+        controller.canCancelCreate(name)
+      }
       controller.cancelCreate(name)
     }
 

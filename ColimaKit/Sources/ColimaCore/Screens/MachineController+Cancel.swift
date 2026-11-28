@@ -9,7 +9,9 @@ enum MachineOperationEnd {
 extension MachineController {
   public func canCancelCreate(_ name: MachineName) -> Bool {
     let key = name.key
-    guard let progress = operations[key], progress.kind == .create, !progress.cancelRequested else { return false }
+    guard let progress = operations[key], progress.kind == .create, !progress.cancelRequested else {
+      return false
+    }
     switch progress.origin {
     case .thisSession: return activeRuns[key] != nil
     case .earlierSession: return true

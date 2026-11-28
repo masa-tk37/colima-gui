@@ -12,7 +12,8 @@ private func instance(
   _ name: String, _ runState: MachineRunState = .stopped, mounts: [MachineMount] = []
 ) -> MachineInstance {
   MachineInstance(
-    name: machineName(name), runState: runState, cpus: 2, memoryBytes: 4 << 30, diskBytes: 100 << 30,
+    name: machineName(name), runState: runState, cpus: 2, memoryBytes: 4 << 30,
+    diskBytes: 100 << 30,
     mounts: mounts, templateID: "ubuntu")
 }
 
@@ -33,8 +34,11 @@ private struct Harness {
   let cli = FakeLimaCLI()
   let controller: MachineController
 
-  init(_ initial: LimaListing, listings: [LimaListing] = [], existingDirectories: Set<String> = []) async {
-    controller = MachineController(cli: cli, host: host, directoryExists: { existingDirectories.contains($0) })
+  init(_ initial: LimaListing, listings: [LimaListing] = [], existingDirectories: Set<String> = [])
+    async
+  {
+    controller = MachineController(
+      cli: cli, host: host, directoryExists: { existingDirectories.contains($0) })
     cli.configure { $0.listInstances = ([initial] + listings).map { .success($0) } }
     await controller.refreshNow()
   }
@@ -43,7 +47,9 @@ private struct Harness {
     cli.calls.compactMap { if case .run(let command) = $0 { command } else { nil } }
   }
 
-  func task(for name: String) -> Task<Void, Never>? { controller.operationTasks[machineName(name).key] }
+  func task(for name: String) -> Task<Void, Never>? {
+    controller.operationTasks[machineName(name).key]
+  }
 }
 
 @MainActor
@@ -55,7 +61,8 @@ struct MachineControllerEditTests {
   @Test func editNeedsAStoppedMachineAndShellNeedsARunningOne() async {
     let harness = await Harness(
       listing(
-        instance("on", .running), instance("off", .stopped), instance("odd", .other(rawStatus: "Paused")),
+        instance("on", .running), instance("off", .stopped),
+        instance("odd", .other(rawStatus: "Paused")),
         instance("bad", .broken(errors: ["no config"]))))
     let controller = harness.controller
     func flags(_ name: String) -> [Bool] {
@@ -154,7 +161,8 @@ struct MachineControllerEditTests {
   }
 
   @Test func theValidatorGetsTheCurrentDiskSoAGrowingDiskPassesAndAShrinkingOneFails() async {
-    let harness = await Harness(listing(instance("web", .stopped)), listings: [listing(instance("web", .stopped))])
+    let harness = await Harness(
+      listing(instance("web", .stopped)), listings: [listing(instance("web", .stopped))])
     let web = machineName("web")
 
     guard case .invalid(let failure) = harness.controller.saveEdit(web, edit(disk: "99")) else {
@@ -201,7 +209,8 @@ struct MachineControllerEditTests {
   // MARK: Notice
 
   @Test func aSuccessfulEditPostsTheSavedNoticeAndDismissClearsIt() async {
-    let harness = await Harness(listing(instance("web", .stopped)), listings: [listing(instance("web", .stopped))])
+    let harness = await Harness(
+      listing(instance("web", .stopped)), listings: [listing(instance("web", .stopped))])
     let web = machineName("web")
 
     #expect(harness.controller.saveEdit(web, edit()) == .started)
@@ -229,7 +238,8 @@ struct MachineControllerEditTests {
   }
 
   @Test func startingAnEditDoesNotPostANoticeAndAStopDoesNotEither() async {
-    let harness = await Harness(listing(instance("web", .running)), listings: [listing(instance("web", .stopped))])
+    let harness = await Harness(
+      listing(instance("web", .running)), listings: [listing(instance("web", .stopped))])
 
     harness.controller.stop(machineName("web"))
     await harness.cli.process(at: 0).exit(code: 0)

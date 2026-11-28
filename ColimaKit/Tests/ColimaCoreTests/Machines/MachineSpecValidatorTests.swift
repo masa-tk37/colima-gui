@@ -26,7 +26,8 @@ struct MachineSpecValidatorTests {
     name: String = "dev", templateID: String? = "ubuntu",
     cpus: String = "2", memory: String = "4", disk: String = "100"
   ) -> MachineFormInput {
-    MachineFormInput(name: name, templateID: templateID, cpus: cpus, memoryGiB: memory, diskGiB: disk)
+    MachineFormInput(
+      name: name, templateID: templateID, cpus: cpus, memoryGiB: memory, diskGiB: disk)
   }
 
   private func key(_ name: String) -> MachineKey {
@@ -36,13 +37,19 @@ struct MachineSpecValidatorTests {
     return parsed.key
   }
 
-  private func createFailure(_ input: MachineFormInput, context: MachineCreateContext? = nil) -> [MachineFieldError] {
-    guard case .failure(let failure) = MachineSpecValidator.validateCreate(input, context: context ?? self.context())
+  private func createFailure(_ input: MachineFormInput, context: MachineCreateContext? = nil)
+    -> [MachineFieldError]
+  {
+    guard
+      case .failure(let failure) = MachineSpecValidator.validateCreate(
+        input, context: context ?? self.context())
     else { return [] }
     return failure.fields
   }
 
-  private func createFields(_ input: MachineFormInput, context: MachineCreateContext? = nil) -> [MachineField] {
+  private func createFields(_ input: MachineFormInput, context: MachineCreateContext? = nil)
+    -> [MachineField]
+  {
     createFailure(input, context: context).map(\.field)
   }
 
@@ -59,7 +66,8 @@ struct MachineSpecValidatorTests {
     host: HostResources? = nil, directoryExists: @escaping (String) -> Bool = { _ in true }
   ) -> [MachineFieldError] {
     let result = MachineSpecValidator.validateEdit(
-      input, currentDiskBytes: currentDiskBytes ?? self.currentDiskBytes, currentMounts: currentMounts,
+      input, currentDiskBytes: currentDiskBytes ?? self.currentDiskBytes,
+      currentMounts: currentMounts,
       host: host ?? self.host, directoryExists: directoryExists)
     guard case .failure(let failure) = result else { return [] }
     return failure.fields
@@ -67,12 +75,12 @@ struct MachineSpecValidatorTests {
 
   // MARK: create, defaults
 
-  @Test func defaultsAre2CPU4GiB100GiBAndPassValidation() throws {
+  @Test func defaultsAre2CPU4GiB10GiBAndPassValidation() throws {
     let defaults = MachineFormInput.defaults(firstTemplateID: "ubuntu")
 
     #expect(defaults.cpus == "2")
     #expect(defaults.memoryGiB == "4")
-    #expect(defaults.diskGiB == "100")
+    #expect(defaults.diskGiB == "10")
     #expect(defaults.name == "")
     #expect(defaults.templateID == "ubuntu")
     #expect(MachineFormInput.defaults(firstTemplateID: nil).templateID == nil)
@@ -80,12 +88,13 @@ struct MachineSpecValidatorTests {
     var filled = defaults
     filled.name = "dev"
     let spec = try MachineSpecValidator.validateCreate(filled, context: context()).get()
-    #expect(spec.resources == MachineResources(cpus: 2, memoryGiB: 4, diskGiB: 100))
+    #expect(spec.resources == MachineResources(cpus: 2, memoryGiB: 4, diskGiB: 10))
   }
 
   @Test func successCarriesNameTemplateResourcesAndTheWritableHomeMount() throws {
     let spec = try MachineSpecValidator.validateCreate(
-      input(name: "Dev", templateID: "debian-12", cpus: "4", memory: "8.5", disk: "50"), context: context()
+      input(name: "Dev", templateID: "debian-12", cpus: "4", memory: "8.5", disk: "50"),
+      context: context()
     ).get()
 
     #expect(spec.name.rawValue == "Dev")
@@ -132,7 +141,8 @@ struct MachineSpecValidatorTests {
       unownedMachineKeys: [], templates: [ubuntu])
 
     #expect(MachineName.maxLength(limaHomeUTF8Count: 60) < 20)
-    #expect(createFields(input(name: String(repeating: "a", count: 20)), context: longHome) == [.name])
+    #expect(
+      createFields(input(name: String(repeating: "a", count: 20)), context: longHome) == [.name])
   }
 
   @Test func aDuplicateOfAnAppMachineIsReportedInAnyCase() {
@@ -217,11 +227,23 @@ struct MachineSpecValidatorTests {
   @Test func editWithUnchangedValuesPassesAndKeepsTheMounts() throws {
     let mounts = [MachineMount(path: "/Users/masahiro/work", writable: true)]
     let spec = try MachineSpecValidator.validateEdit(
-      editInput(mounts: mounts), currentDiskBytes: currentDiskBytes, host: host, directoryExists: { _ in true }
+      editInput(mounts: mounts), currentDiskBytes: currentDiskBytes, host: host,
+      directoryExists: { _ in true }
     ).get()
 
     #expect(spec.resources == MachineResources(cpus: 2, memoryGiB: 4, diskGiB: 100))
     #expect(spec.mounts == mounts)
+    #expect(!spec.addReachableNetwork)
+  }
+
+  @Test func editCarriesTheRequestToAddAVZNATNetwork() throws {
+    var input = editInput()
+    input.addReachableNetwork = true
+    let spec = try MachineSpecValidator.validateEdit(
+      input, currentDiskBytes: currentDiskBytes, host: host, directoryExists: { _ in true }
+    ).get()
+
+    #expect(spec.addReachableNetwork)
   }
 
   @Test func shrinkingTheDiskIsRejectedAndTheSameSizePasses() {
@@ -263,14 +285,17 @@ struct MachineSpecValidatorTests {
       MachineMount(path: "/Users/masahiro/ok", writable: true),
       MachineMount(path: "/Users/masahiro/missing", writable: false),
     ]
-    let errors = editFailure(editInput(mounts: mounts), directoryExists: { $0 == "/Users/masahiro/ok" })
+    let errors = editFailure(
+      editInput(mounts: mounts), directoryExists: { $0 == "/Users/masahiro/ok" })
 
     #expect(errors.map(\.field) == [.mount(index: 1)])
   }
 
   @Test func aFolderTheMachineAlreadySharesNeedNotExistButANewOneMust() {
     let unplugged = MachineMount(path: "/Volumes/unplugged", writable: false)
-    let input = editInput(mounts: [unplugged, MachineMount(path: "/Volumes/new-and-missing", writable: false)])
+    let input = editInput(mounts: [
+      unplugged, MachineMount(path: "/Volumes/new-and-missing", writable: false),
+    ])
     let errors = editFailure(input, currentMounts: [unplugged], directoryExists: { _ in false })
 
     #expect(errors.map(\.field) == [.mount(index: 1)])
@@ -307,31 +332,44 @@ struct MachineSpecValidatorTests {
   }
 
   @Test func trailingSlashesAndDotSegmentsDoNotHideAnOverlap() {
-    let trailing = [MachineMount(path: "/a/b/", writable: true), MachineMount(path: "/a/b", writable: true)]
-    let dots = [MachineMount(path: "/a/b", writable: true), MachineMount(path: "/a/./b/c/../d", writable: true)]
+    let trailing = [
+      MachineMount(path: "/a/b/", writable: true), MachineMount(path: "/a/b", writable: true),
+    ]
+    let dots = [
+      MachineMount(path: "/a/b", writable: true),
+      MachineMount(path: "/a/./b/c/../d", writable: true),
+    ]
 
     #expect(editFailure(editInput(mounts: trailing)).map(\.field) == [.mount(index: 1)])
     #expect(editFailure(editInput(mounts: dots)).map(\.field) == [.mount(index: 1)])
   }
 
   @Test func siblingsWithACommonPrefixDoNotOverlap() {
-    let mounts = [MachineMount(path: "/Users/masahiro/work", writable: true), MachineMount(path: "/Users/masahiro/work2", writable: true)]
+    let mounts = [
+      MachineMount(path: "/Users/masahiro/work", writable: true),
+      MachineMount(path: "/Users/masahiro/work2", writable: true),
+    ]
 
     #expect(editFailure(editInput(mounts: mounts)).isEmpty)
   }
 
   @Test func resourceAndMountErrorsAreReportedTogether() {
     let errors = editFailure(
-      editInput(cpus: "0", mounts: [MachineMount(path: "/gone", writable: true)]), directoryExists: { _ in false })
+      editInput(cpus: "0", mounts: [MachineMount(path: "/gone", writable: true)]),
+      directoryExists: { _ in false })
 
     #expect(errors.map(\.field) == [.cpu, .mount(index: 0)])
   }
 
   @Test func mountMessagesDifferByReason() {
-    let missing = editFailure(editInput(mounts: [MachineMount(path: "/gone", writable: true)]), directoryExists: { _ in false })
+    let missing = editFailure(
+      editInput(mounts: [MachineMount(path: "/gone", writable: true)]),
+      directoryExists: { _ in false })
     let relative = editFailure(editInput(mounts: [MachineMount(path: "gone", writable: true)]))
     let overlap = editFailure(
-      editInput(mounts: [MachineMount(path: "/a", writable: true), MachineMount(path: "/a/b", writable: true)]))
+      editInput(mounts: [
+        MachineMount(path: "/a", writable: true), MachineMount(path: "/a/b", writable: true),
+      ]))
 
     #expect(Set([missing[0].message, relative[0].message, overlap[0].message]).count == 3)
   }

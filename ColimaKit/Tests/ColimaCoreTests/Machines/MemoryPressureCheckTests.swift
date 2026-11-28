@@ -70,9 +70,10 @@ struct MemoryPressureCheckTests {
 
   @Test(arguments: [
     VMObservation.absent, .unknown(reason: "x"),
-    .present(VMInstance(
-      runState: .stopped(rawStatus: "Stopped"), arch: "aarch64", cpus: 2, memoryBytes: 8 << 30,
-      diskBytes: 60 << 30, runtime: "docker")),
+    .present(
+      VMInstance(
+        runState: .stopped(rawStatus: "Stopped"), arch: "aarch64", cpus: 2, memoryBytes: 8 << 30,
+        diskBytes: 60 << 30, runtime: "docker")),
   ])
   func stoppedAbsentOrUnknownDefaultVMWithNoOperationIsNotCounted(observation: VMObservation) {
     #expect(

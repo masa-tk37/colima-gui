@@ -35,8 +35,11 @@ private struct PruneReportCard: View {
             bundle: #bundle
           )
           if report.unknownSizeCount > 0 {
-            Text("\(report.unknownSizeCount) volumes of unknown size are not included in the estimate.", bundle: #bundle)
-              .foregroundStyle(.secondary)
+            Text(
+              "\(report.unknownSizeCount) volumes of unknown size are not included in the estimate.",
+              bundle: #bundle
+            )
+            .foregroundStyle(.secondary)
           }
         }
       } icon: {

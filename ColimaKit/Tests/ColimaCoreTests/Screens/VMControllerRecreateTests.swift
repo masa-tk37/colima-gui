@@ -89,7 +89,8 @@ struct VMControllerRecreateTests {
 
     let message = harness.controller.pendingConfirmation?.message ?? ""
     for phrase in [
-      "containers", "images", "volumes", "are lost", "other than the VM type", "return to their defaults",
+      "containers", "images", "volumes", "are lost", "other than the VM type",
+      "return to their defaults",
     ] {
       #expect(message.contains(phrase), "missing: \(phrase)")
     }

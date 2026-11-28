@@ -59,8 +59,8 @@ public final class TerminalModel {
     availability = result
   }
 
-  public func openShell(for name: MachineName) async {
-    switch await launcher.openShell(for: name, in: choice) {
+  public func openShell(for name: MachineName, workdir: String?) async {
+    switch await launcher.openShell(for: name, workdir: workdir, in: choice) {
     case .success:
       lastLaunchFailure = nil
     case .failure(let error):

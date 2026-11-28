@@ -16,10 +16,13 @@ public struct MachineInstance: Sendable, Equatable {
   /// Effective mounts, including ones merged from `~/.lima/_config`.
   public let mounts: [MachineMount]
   public let templateID: String?
+  public let guestHome: String?
+  public let vzNAT: VZNATNetwork?
 
   public init(
     name: MachineName, runState: MachineRunState, cpus: Int, memoryBytes: Int64, diskBytes: Int64,
-    mounts: [MachineMount], templateID: String?
+    mounts: [MachineMount], templateID: String?, guestHome: String? = nil,
+    vzNAT: VZNATNetwork? = nil
   ) {
     self.name = name
     self.runState = runState
@@ -28,12 +31,23 @@ public struct MachineInstance: Sendable, Equatable {
     self.diskBytes = diskBytes
     self.mounts = mounts
     self.templateID = templateID
+    self.guestHome = guestHome
+    self.vzNAT = vzNAT
   }
 
   public static func broken(name: MachineName, errors: [String]) -> MachineInstance {
     MachineInstance(
       name: name, runState: .broken(errors: errors), cpus: 0, memoryBytes: 0, diskBytes: 0,
       mounts: [], templateID: nil)
+  }
+}
+
+public struct VZNATNetwork: Sendable, Equatable {
+  /// The guest interface's MAC address, which the Mac's DHCP server records with the address it leased.
+  public let macAddress: String?
+
+  public init(macAddress: String?) {
+    self.macAddress = macAddress
   }
 }
 

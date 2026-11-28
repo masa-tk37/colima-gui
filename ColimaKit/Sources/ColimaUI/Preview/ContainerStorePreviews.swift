@@ -85,7 +85,8 @@
         containerListDidChange: { [store] in await store.refresh() })
       let scene = ContainerStoreScene(
         store: store, networks: networks, sessions: ContainerSessionFactory(engine: backend.engine),
-        slots: backend.slots, controller: backend.controller, engine: backend.engine, cli: backend.vm.cli)
+        slots: backend.slots, controller: backend.controller, engine: backend.engine,
+        cli: backend.vm.cli)
       guard scenario != .notLoaded else { return scene }
 
       await store.refresh()

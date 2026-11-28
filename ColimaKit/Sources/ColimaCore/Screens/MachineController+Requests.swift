@@ -35,7 +35,8 @@ extension MachineController {
     }
     let defaultVMBytes = vmController.flatMap {
       MemoryPressureCheck.defaultVMBytes(
-        operationKind: $0.activeOperation?.kind, observation: $0.observation, createSpec: $0.activeCreateSpec)
+        operationKind: $0.activeOperation?.kind, observation: $0.observation,
+        createSpec: $0.activeCreateSpec)
     }
     return MemoryPressureCheck.evaluate(
       defaultVMBytes: defaultVMBytes, otherMachineBytes: others.map(\.memoryBytes),
@@ -57,7 +58,8 @@ extension MachineController {
           "This machine is running. It is force-stopped before it is deleted, and everything inside it is lost. This cannot be undone.",
         bundle: #bundle)
       : String(
-        localized: "Everything inside the machine is lost when it is deleted. This cannot be undone.",
+        localized:
+          "Everything inside the machine is lost when it is deleted. This cannot be undone.",
         bundle: #bundle)
     pendingConfirmation = ConfirmationRequest(
       intent: .deleteMachine(name, wasRunning: wasRunning), title: title, message: message,
@@ -95,12 +97,14 @@ extension MachineController {
     case .busy:
       return .rejectedBusy(
         reason: String(
-          localized: "Another operation is running on this machine, so the start was not performed.",
+          localized:
+            "Another operation is running on this machine, so the start was not performed.",
           bundle: #bundle))
     case .notApplicable, .confirmationRequested:
       return .rejectedBusy(
         reason: String(
-          localized: "The machine’s state changed, so the start was not performed. Choose Start again.",
+          localized:
+            "The machine’s state changed, so the start was not performed. Choose Start again.",
           bundle: #bundle))
     }
   }
@@ -109,13 +113,15 @@ extension MachineController {
     guard operations[name.key] == nil else {
       return .rejectedBusy(
         reason: String(
-          localized: "Another operation is running on this machine, so the deletion was not performed.",
+          localized:
+            "Another operation is running on this machine, so the deletion was not performed.",
           bundle: #bundle))
     }
     guard let machine = idleMachine(name), Self.isRunning(machine) == wasRunning else {
       return .rejectedBusy(
         reason: String(
-          localized: "The machine’s state changed, so the deletion was not performed. Choose Delete again.",
+          localized:
+            "The machine’s state changed, so the deletion was not performed. Choose Delete again.",
           bundle: #bundle))
     }
     begin(.delete(name))

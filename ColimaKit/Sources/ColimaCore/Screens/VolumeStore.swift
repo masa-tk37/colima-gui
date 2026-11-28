@@ -44,7 +44,10 @@ public final class VolumeStore {
     pendingConfirmation = ConfirmationRequest(
       intent: .deleteVolume(name: name),
       title: String(localized: "Delete the volume “\(name)”?", bundle: #bundle),
-      message: String(localized: "Data in the volume is lost and cannot be recovered. A volume in use by a container cannot be deleted.", bundle: #bundle),
+      message: String(
+        localized:
+          "Data in the volume is lost and cannot be recovered. A volume in use by a container cannot be deleted.",
+        bundle: #bundle),
       item: name,
       confirmLabel: String(localized: "Delete", bundle: #bundle)
     )
@@ -82,8 +85,10 @@ public final class VolumeStore {
     let anonymous = candidates.filter(\.isAnonymous).map(\.name)
     let named = candidates.filter { !$0.isAnonymous }.map(\.name)
     let groups = [
-      ConfirmationItemGroup(title: String(localized: "Anonymous volumes", bundle: #bundle), items: anonymous),
-      ConfirmationItemGroup(title: String(localized: "Named volumes", bundle: #bundle), items: named),
+      ConfirmationItemGroup(
+        title: String(localized: "Anonymous volumes", bundle: #bundle), items: anonymous),
+      ConfirmationItemGroup(
+        title: String(localized: "Named volumes", bundle: #bundle), items: named),
     ].filter { !$0.items.isEmpty }
     let names = anonymous + named
 
@@ -107,9 +112,13 @@ public final class VolumeStore {
     // `docker volume prune` deletes only anonymous volumes by default since API 1.42, so the difference is stated.
     let estimate =
       unknownCount > 0
-      ? String(localized: "\(size) (excluding volumes of unknown size: \(unknownCount))", bundle: #bundle)
+      ? String(
+        localized: "\(size) (excluding volumes of unknown size: \(unknownCount))", bundle: #bundle)
       : size
-    return String(localized: "Named volumes are deleted too. (`docker volume prune` deletes only anonymous volumes by default, but this app includes named volumes.) Data in the volumes is lost and cannot be recovered. The estimated recoverable space is \(estimate).", bundle: #bundle)
+    return String(
+      localized:
+        "Named volumes are deleted too. (`docker volume prune` deletes only anonymous volumes by default, but this app includes named volumes.) Data in the volumes is lost and cannot be recovered. The estimated recoverable space is \(estimate).",
+      bundle: #bundle)
   }
 
   // MARK: Confirm

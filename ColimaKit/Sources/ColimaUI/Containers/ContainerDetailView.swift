@@ -151,13 +151,19 @@ private struct PresentedContainer: View {
   @ViewBuilder
   private func overviewPlaceholder(_ snapshot: ResourceSnapshot<[ContainerSummary]>) -> some View {
     if snapshot.value != nil {
-      ContentUnavailableView(LocalizedStringResource("Container not found", bundle: #bundle), systemImage: "shippingbox",
+      ContentUnavailableView(
+        LocalizedStringResource("Container not found", bundle: #bundle), systemImage: "shippingbox",
         description: Text("This container was removed or isn't in the list.", bundle: #bundle))
     } else if let error = snapshot.error {
+      let reason = error.displayMessage
       ContentUnavailableView {
-        Label(LocalizedStringResource("Can't load the container", bundle: #bundle), systemImage: "exclamationmark.triangle")
+        Label(
+          LocalizedStringResource("Can't load the container", bundle: #bundle),
+          systemImage: "exclamationmark.triangle")
       } description: {
-        Text(verbatim: error.displayMessage).textSelection(.enabled)
+        Text(verbatim: reason).lineLimit(2)
+      } actions: {
+        ErrorDetailsButton(reason: reason)
       }
     } else {
       ProgressView(LocalizedStringResource("Loading containers…", bundle: #bundle))
@@ -187,9 +193,15 @@ private struct ContainerOverview: View {
   var body: some View {
     Form {
       Section(LocalizedStringResource("General", bundle: #bundle)) {
-        LabeledContent(LocalizedStringResource("Name", bundle: #bundle)) { Text(verbatim: summary.name).textSelection(.enabled) }
-        LabeledContent(LocalizedStringResource("Image", bundle: #bundle)) { Text(verbatim: summary.image).textSelection(.enabled) }
-        LabeledContent(LocalizedStringResource("Status", bundle: #bundle)) { ContainerStateBadge(state: summary.state) }
+        LabeledContent(LocalizedStringResource("Name", bundle: #bundle)) {
+          Text(verbatim: summary.name).textSelection(.enabled)
+        }
+        LabeledContent(LocalizedStringResource("Image", bundle: #bundle)) {
+          Text(verbatim: summary.image).textSelection(.enabled)
+        }
+        LabeledContent(LocalizedStringResource("Status", bundle: #bundle)) {
+          ContainerStateBadge(state: summary.state)
+        }
         LabeledContent(LocalizedStringResource("Published ports", bundle: #bundle)) {
           Text(verbatim: summary.ports.displayText)
             .monospacedDigit()

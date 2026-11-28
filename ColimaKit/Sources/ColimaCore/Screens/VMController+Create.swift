@@ -40,7 +40,10 @@ extension VMController {
     activeOperation?.advance(to: .preflight, at: now())
     await detectToolchain()
     guard let toolchain, case .found = toolchain.colima else {
-      return (.preflight, .launchFailed(reason: String(localized: "colima was not found", bundle: #bundle)))
+      return (
+        .preflight,
+        .launchFailed(reason: String(localized: "colima was not found", bundle: #bundle))
+      )
     }
     let missing = toolchain.missingExecutables(for: vmType)
     return missing.isEmpty ? nil : (.preflight, .missingExecutables(vmType, missing))

@@ -26,7 +26,8 @@
             ComposeProjectSection(
               project: project, outcome: scene.store.projectOutcomes[project.name],
               operationFailures: scene.store.operationFailures, slots: scene.slots, notices: [:],
-              actions: ContainerListActions(perform: { _, _ in }, delete: { _ in }, performProject: { _, _ in }),
+              actions: ContainerListActions(
+                perform: { _, _ in }, delete: { _ in }, performProject: { _, _ in }),
               isExpanded: .constant(false))
           }
         }
@@ -47,7 +48,8 @@
     CollapsedProjectPreview()
   }
 
-  #Preview("List: three project states (all running, partially running, all stopped) and unlabeled") {
+  #Preview("List: three project states (all running, partially running, all stopped) and unlabeled")
+  {
     ListPreview(scenario: .listed)
   }
 

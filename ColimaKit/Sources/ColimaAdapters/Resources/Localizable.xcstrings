@@ -37,6 +37,36 @@
         }
       }
     },
+    "Could not connect to the background helper before sending the command. Retry in a moment." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作を送信する前にバックグラウンドヘルパーへ接続できませんでした。少し待ってから再試行してください。"
+          }
+        }
+      }
+    },
+    "Could not read the signature of the bundled background helper. Retry in a moment." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリに同梱されたバックグラウンドヘルパーの署名を読み取れませんでした。少し待ってから再試行してください。"
+          }
+        }
+      }
+    },
+    "Last error: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後のエラー: %@"
+          }
+        }
+      }
+    },
     "Opening the shell was cancelled." : {
       "localizations" : {
         "ja" : {
@@ -67,22 +97,22 @@
         }
       }
     },
-    "The background helper belongs to a different version of ColimaGUI. Quit and reopen ColimaGUI, then retry." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "バックグラウンドヘルパーが別のバージョンの ColimaGUI のものです。ColimaGUI を終了して開き直してから再試行してください。"
-          }
-        }
-      }
-    },
     "The background helper did not confirm the command in time. It may or may not have run; check the VM status before retrying." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "バックグラウンドヘルパーから期限内に応答がありませんでした。コマンドが実行されたかどうかは分かりません。VM の状態を確かめてから再試行してください。"
+          }
+        }
+      }
+    },
+    "The background helper is being updated to this version of ColimaGUI. Retry in a moment." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックグラウンドヘルパーをこのバージョンの ColimaGUI に更新しています。しばらくしてから再試行してください。"
           }
         }
       }
@@ -97,12 +127,32 @@
         }
       }
     },
+    "The background helper is not registered yet. Retry in a moment." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックグラウンドヘルパーの登録がまだ完了していません。少し待ってから再試行してください。"
+          }
+        }
+      }
+    },
     "The background helper rejected the command." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "バックグラウンドヘルパーがコマンドを受け付けませんでした。"
+          }
+        }
+      }
+    },
+    "The background helper still runs another build after being replaced. Restart your Mac." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "置き換えた後も、バックグラウンドヘルパーが別のビルドのまま動いています。Mac を再起動してください。"
           }
         }
       }

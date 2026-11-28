@@ -125,14 +125,23 @@ private func makeRequest(
 @Test func machineIntentsCompareByAssociatedValues() throws {
   let name = try MachineName.parse("dev", limaHomeUTF8Count: 20).get()
   let other = try MachineName.parse("ci", limaHomeUTF8Count: 20).get()
-  #expect(DestructiveIntent.deleteMachine(name, wasRunning: true) == .deleteMachine(name, wasRunning: true))
-  #expect(DestructiveIntent.deleteMachine(name, wasRunning: true) != .deleteMachine(name, wasRunning: false))
-  #expect(DestructiveIntent.deleteMachine(name, wasRunning: false) != .deleteMachine(other, wasRunning: false))
+  #expect(
+    DestructiveIntent.deleteMachine(name, wasRunning: true)
+      == .deleteMachine(name, wasRunning: true))
+  #expect(
+    DestructiveIntent.deleteMachine(name, wasRunning: true)
+      != .deleteMachine(name, wasRunning: false))
+  #expect(
+    DestructiveIntent.deleteMachine(name, wasRunning: false)
+      != .deleteMachine(other, wasRunning: false))
   let warning = MemoryWarning(totalBytes: 3, physicalBytes: 4, thresholdBytes: 2)
-  #expect(DestructiveIntent.startMachine(name, warning: warning) == .startMachine(name, warning: warning))
+  #expect(
+    DestructiveIntent.startMachine(name, warning: warning) == .startMachine(name, warning: warning))
   #expect(
     DestructiveIntent.startMachine(name, warning: warning)
       != .startMachine(
         name, warning: MemoryWarning(totalBytes: 5, physicalBytes: 4, thresholdBytes: 2)))
-  #expect(DestructiveIntent.deleteMachine(name, wasRunning: false) != .startMachine(name, warning: warning))
+  #expect(
+    DestructiveIntent.deleteMachine(name, wasRunning: false)
+      != .startMachine(name, warning: warning))
 }

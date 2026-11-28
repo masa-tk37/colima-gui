@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 import Synchronization
+import Testing
 
 @testable import ColimaCore
 
@@ -20,7 +20,8 @@ final class FakeMachineProcess: Sendable {
   let events: AsyncStream<ProcessEvent>
 
   init(
-    command: MachineCommand, exitCodeOnTerminate: Int32, acceptsTerminate: Bool, endsOnTerminate: Bool = true
+    command: MachineCommand, exitCodeOnTerminate: Int32, acceptsTerminate: Bool,
+    endsOnTerminate: Bool = true
   ) {
     self.command = command
     self.exitCodeOnTerminate = exitCodeOnTerminate
@@ -31,7 +32,8 @@ final class FakeMachineProcess: Sendable {
 
   static var placeholder: FakeMachineProcess {
     let name = try! MachineName.parse("timed-out", limaHomeUTF8Count: 0).get()
-    return FakeMachineProcess(command: .start(name), exitCodeOnTerminate: 0, acceptsTerminate: false)
+    return FakeMachineProcess(
+      command: .start(name), exitCodeOnTerminate: 0, acceptsTerminate: false)
   }
 
   var terminateCount: Int { state.withLock { $0.terminateCount } }
@@ -129,7 +131,8 @@ final class FakeLimaCLI: LimaCLI {
     var activeOperationsCount = 0
     var terminateEarlierRunCount = 0
     var nextWaiterID = 0
-    var waiters: [(id: Int, index: Int, continuation: CheckedContinuation<FakeMachineProcess, Never>)] = []
+    var waiters:
+      [(id: Int, index: Int, continuation: CheckedContinuation<FakeMachineProcess, Never>)] = []
   }
 
   private let state = Mutex(State())
@@ -159,7 +162,9 @@ final class FakeLimaCLI: LimaCLI {
       Task {
         try? await Task.sleep(for: timeout)
         let expired = state.withLock { state -> Bool in
-          guard let position = state.waiters.firstIndex(where: { $0.id == waiterID }) else { return false }
+          guard let position = state.waiters.firstIndex(where: { $0.id == waiterID }) else {
+            return false
+          }
           state.waiters.remove(at: position)
           return true
         }
@@ -214,7 +219,8 @@ final class FakeLimaCLI: LimaCLI {
       state.calls.append(.run(command))
       let process = FakeMachineProcess(
         command: command, exitCodeOnTerminate: state.config.exitCodeOnTerminate,
-        acceptsTerminate: state.config.acceptsTerminate, endsOnTerminate: state.config.terminateEndsProcess)
+        acceptsTerminate: state.config.acceptsTerminate,
+        endsOnTerminate: state.config.terminateEndsProcess)
       state.processes.append(process)
       let script = state.config.scriptedRuns.isEmpty ? nil : state.config.scriptedRuns.removeFirst()
       let ready = state.waiters.filter { $0.index < state.processes.count }
@@ -253,7 +259,10 @@ final class FakeLimaCLI: LimaCLI {
       state.calls.append(.terminateEarlierRun(runID))
       let results = state.config.terminateEarlierRun
       defer { state.terminateEarlierRunCount += 1 }
-      return (results[min(state.terminateEarlierRunCount, results.count - 1)], state.config.beforeTerminateReturns)
+      return (
+        results[min(state.terminateEarlierRunCount, results.count - 1)],
+        state.config.beforeTerminateReturns
+      )
     }
     await hook?()
     return accepted

@@ -45,13 +45,22 @@ public struct ColimaProfileFiles: ColimaFileStore {
     let disk = try requiredValue("disk", in: text)
 
     guard let cpus = Int(cpu) else {
-      throw .unexpectedFormat(key: "cpu", reason: String(localized: "The value `\(cpu)` of `cpu:` is not an integer.", bundle: #bundle))
+      throw .unexpectedFormat(
+        key: "cpu",
+        reason: String(
+          localized: "The value `\(cpu)` of `cpu:` is not an integer.", bundle: #bundle))
     }
     guard let memoryGiB = Double(memory), memoryGiB.isFinite else {
-      throw .unexpectedFormat(key: "memory", reason: String(localized: "The value `\(memory)` of `memory:` is not a number.", bundle: #bundle))
+      throw .unexpectedFormat(
+        key: "memory",
+        reason: String(
+          localized: "The value `\(memory)` of `memory:` is not a number.", bundle: #bundle))
     }
     guard let diskGiB = Int(disk) else {
-      throw .unexpectedFormat(key: "disk", reason: String(localized: "The value `\(disk)` of `disk:` is not an integer.", bundle: #bundle))
+      throw .unexpectedFormat(
+        key: "disk",
+        reason: String(
+          localized: "The value `\(disk)` of `disk:` is not an integer.", bundle: #bundle))
     }
 
     let vmType = try YAMLTopLevelScalars.value(forKey: "vmType", in: text).flatMap(
@@ -66,7 +75,11 @@ public struct ColimaProfileFiles: ColimaFileStore {
     -> String
   {
     guard let value = try YAMLTopLevelScalars.value(forKey: key, in: text) else {
-      throw .unexpectedFormat(key: key, reason: String(localized: "The settings file has no `\(key):` line at the start of a line.", bundle: #bundle))
+      throw .unexpectedFormat(
+        key: key,
+        reason: String(
+          localized: "The settings file has no `\(key):` line at the start of a line.",
+          bundle: #bundle))
     }
     return value
   }
@@ -84,7 +97,8 @@ public struct ColimaProfileFiles: ColimaFileStore {
       throw .unreadable(path: path, reason: error.localizedDescription)
     }
     guard let text = String(data: data, encoding: .utf8) else {
-      throw .unreadable(path: path, reason: String(localized: "The file is not valid UTF-8.", bundle: #bundle))
+      throw .unreadable(
+        path: path, reason: String(localized: "The file is not valid UTF-8.", bundle: #bundle))
     }
     return text
   }
@@ -158,13 +172,21 @@ enum YAMLTopLevelScalars {
 
     guard let line = matches.first else { return nil }
     guard matches.count == 1 else {
-      throw .unexpectedFormat(key: key, reason: String(localized: "The settings file has \(matches.count) `\(key):` lines at the start of a line.", bundle: #bundle))
+      throw .unexpectedFormat(
+        key: key,
+        reason: String(
+          localized:
+            "The settings file has \(matches.count) `\(key):` lines at the start of a line.",
+          bundle: #bundle))
     }
 
     let rest = line.dropFirst(prefixCount).drop { $0 == " " || $0 == "\t" }
     let token = rest.prefix { $0 != " " && $0 != "\t" && $0 != "\r" }
     guard !token.isEmpty, token.first != "#" else {
-      throw .unexpectedFormat(key: key, reason: String(localized: "There is no value on the same line as `\(key):`.", bundle: #bundle))
+      throw .unexpectedFormat(
+        key: key,
+        reason: String(
+          localized: "There is no value on the same line as `\(key):`.", bundle: #bundle))
     }
     return unquoted(String(String.UnicodeScalarView(token)))
   }

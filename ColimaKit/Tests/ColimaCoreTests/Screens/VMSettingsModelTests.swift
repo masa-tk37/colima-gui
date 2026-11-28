@@ -78,11 +78,11 @@ private struct Harness {
 @Suite(.timeLimit(.minutes(1)))
 struct VMSettingsModelTests {
 
-
   @Test func theDiskFloorIsTheCurrentDiskRoundedUpWhileSaving() async {
     let partial = await Harness(
       observation: .present(instance(diskBytes: (100 << 30) + 1)),
-      profile: .success(profile(cpus: 2, memoryGiB: 2, diskGiB: 100, vmType: .vz)), instanceVMType: .success(.vz))
+      profile: .success(profile(cpus: 2, memoryGiB: 2, diskGiB: 100, vmType: .vz)),
+      instanceVMType: .success(.vz))
     #expect(partial.model.primaryAction == .save)
     #expect(partial.model.diskFloorGiB == 101)
   }
@@ -98,7 +98,9 @@ struct VMSettingsModelTests {
   }
 
   @Test func hostResourcesNeverGoBelowOne() {
-    #expect(HostResources(cpus: 0, memoryGiB: 0, diskGiB: -3) == HostResources(cpus: 1, memoryGiB: 1, diskGiB: 1))
+    #expect(
+      HostResources(cpus: 0, memoryGiB: 0, diskGiB: -3)
+        == HostResources(cpus: 1, memoryGiB: 1, diskGiB: 1))
   }
 
   // MARK: initial values

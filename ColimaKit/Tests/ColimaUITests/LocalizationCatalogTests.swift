@@ -17,7 +17,9 @@ import Testing
   func everyKeyIsCurrentAndTranslatedToJapanese(catalog: URL) throws {
     let strings = try Self.strings(in: catalog)
     for (key, entry) in strings {
-      #expect(entry["extractionState"] as? String != "stale", "stale key in \(catalog.lastPathComponent): \(key)")
+      #expect(
+        entry["extractionState"] as? String != "stale",
+        "stale key in \(catalog.lastPathComponent): \(key)")
       #expect(!key.containsJapanese, "source key is not English: \(key)")
       let japanese = (entry["localizations"] as? [String: Any])?["ja"] as? [String: Any]
       #expect(japanese.map(Self.isTranslated) == true, "missing ja translation: \(key)")
@@ -29,24 +31,40 @@ import Testing
   @Test(arguments: ["ColimaCore", "ColimaAdapters", "ColimaUI"])
   func builtJapaneseTableMatchesTheCatalog(target: String) throws {
     let products = Bundle(for: BundleAnchor.self).bundleURL.deletingLastPathComponent()
-    let resources = try #require(Bundle(url: products.appending(path: "ColimaKit_\(target).bundle")))
-    let japanese = try #require(resources.path(forResource: "ja", ofType: "lproj").flatMap(Bundle.init(path:)))
-    let catalog = Self.packageRoot.appending(path: "Sources/\(target)/Resources/Localizable.xcstrings")
+    let resources = try #require(
+      Bundle(url: products.appending(path: "ColimaKit_\(target).bundle")))
+    let japanese = try #require(
+      resources.path(forResource: "ja", ofType: "lproj").flatMap(Bundle.init(path:)))
+    let catalog = Self.packageRoot.appending(
+      path: "Sources/\(target)/Resources/Localizable.xcstrings")
     for (key, entry) in try Self.strings(in: catalog) {
-      let unit = ((entry["localizations"] as? [String: Any])?["ja"] as? [String: Any])?["stringUnit"]
+      let unit = ((entry["localizations"] as? [String: Any])?["ja"] as? [String: Any])?[
+        "stringUnit"]
       guard let expected = (unit as? [String: Any])?["value"] as? String else { continue }
-      #expect(japanese.localizedString(forKey: key, value: nil, table: nil) == expected, "\(target): \(key)")
+      #expect(
+        japanese.localizedString(forKey: key, value: nil, table: nil) == expected,
+        "\(target): \(key)")
     }
   }
 
   @Test(arguments: ["ColimaCore", "ColimaAdapters", "ColimaUI"])
   func bundleOffersEnglishAndJapaneseWithEnglishAsFallback(target: String) throws {
     let products = Bundle(for: BundleAnchor.self).bundleURL.deletingLastPathComponent()
-    let resources = try #require(Bundle(url: products.appending(path: "ColimaKit_\(target).bundle")))
+    let resources = try #require(
+      Bundle(url: products.appending(path: "ColimaKit_\(target).bundle")))
     #expect(Set(resources.localizations).isSuperset(of: ["en", "ja"]))
-    #expect(Bundle.preferredLocalizations(from: resources.localizations, forPreferences: ["en-US"]) == ["en"])
-    #expect(Bundle.preferredLocalizations(from: resources.localizations, forPreferences: ["fr-FR"]) == ["en"])
-    #expect(Bundle.preferredLocalizations(from: resources.localizations, forPreferences: ["ja-JP"]) == ["ja"])
+    #expect(
+      Bundle.preferredLocalizations(from: resources.localizations, forPreferences: ["en-US"]) == [
+        "en"
+      ])
+    #expect(
+      Bundle.preferredLocalizations(from: resources.localizations, forPreferences: ["fr-FR"]) == [
+        "en"
+      ])
+    #expect(
+      Bundle.preferredLocalizations(from: resources.localizations, forPreferences: ["ja-JP"]) == [
+        "ja"
+      ])
   }
 
   /// Package views must name their bundle: a bare literal becomes a `LocalizedStringKey`, looked up in the app's main
@@ -55,15 +73,21 @@ import Testing
     let sources = Self.packageRoot.appending(path: "Sources/ColimaUI")
     let pattern = try Regex(
       #"\b(Text|Button|Label|LabeledContent|GroupBox|Toggle|Section|Menu|ContentUnavailableView|Picker|TextField|Stepper|ProgressView|Link|DisclosureGroup)\(\s*""#
-        + #"|\.(navigationTitle|help|accessibilityLabel|accessibilityHint|accessibilityValue|badge)\(\s*""#)
-    let files = FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)?
+        + #"|\.(navigationTitle|help|accessibilityLabel|accessibilityHint|accessibilityValue|badge)\(\s*""#
+    )
+    let files =
+      FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)?
       .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []
     for file in files {
-      let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n", omittingEmptySubsequences: false)
+      let lines = try String(contentsOf: file, encoding: .utf8).split(
+        separator: "\n", omittingEmptySubsequences: false)
       for (index, line) in lines.enumerated() {
-        #expect(!line.contains("LocalizedStringKey"), "\(file.lastPathComponent):\(index + 1) uses LocalizedStringKey")
+        #expect(
+          !line.contains("LocalizedStringKey"),
+          "\(file.lastPathComponent):\(index + 1) uses LocalizedStringKey")
         guard line.contains(pattern), !line.contains("bundle:") else { continue }
-        Issue.record("\(file.lastPathComponent):\(index + 1) passes a literal without its bundle: \(line)")
+        Issue.record(
+          "\(file.lastPathComponent):\(index + 1) passes a literal without its bundle: \(line)")
       }
     }
   }
@@ -86,7 +110,9 @@ import Testing
 
 extension String {
   fileprivate var containsJapanese: Bool {
-    unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value) }
+    unicodeScalars.contains {
+      (0x3040...0x30FF).contains($0.value) || (0x4E00...0x9FFF).contains($0.value)
+    }
   }
 }
 

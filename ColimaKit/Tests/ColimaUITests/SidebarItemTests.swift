@@ -8,7 +8,10 @@ struct SidebarItemTests {
   @Test func existingItemsKeepTheirShortcutsAndMachinesIsSeventh() {
     let keys = SidebarItem.allCases.map { String($0.shortcutKey.character) }
     #expect(keys == ["1", "2", "3", "4", "5", "6", "7"])
-    #expect(SidebarItem.allCases.prefix(6) == [.overview, .settings, .containers, .images, .volumes, .networks])
+    #expect(
+      SidebarItem.allCases.prefix(6) == [
+        .overview, .settings, .containers, .images, .volumes, .networks,
+      ])
     #expect(SidebarItem.machines.shortcutKey == KeyEquivalent("7"))
     #expect(SidebarItem.overview.shortcutKey == KeyEquivalent("1"))
     #expect(SidebarItem.networks.shortcutKey == KeyEquivalent("6"))

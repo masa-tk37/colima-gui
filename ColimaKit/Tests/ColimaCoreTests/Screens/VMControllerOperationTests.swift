@@ -568,6 +568,7 @@ struct VMControllerOperationTests {
     await harness.finish()
 
     #expect(process.terminateCount == 2)
+    #expect(harness.controller.lastFailure == nil)
   }
 
   @Test func theDeletingStageCannotBeAborted() async {

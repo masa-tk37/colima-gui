@@ -4,10 +4,9 @@ import Foundation
 import ServiceManagement
 import os
 
-/// Runs off the main actor: reading the bundled agent's signature hashes it from disk.
+/// Runs off the main actor: the login item's `SMAppService` calls are synchronous.
 nonisolated enum BackgroundServices {
   private static let loginItemRegisteredKey = "loginItemRegistered"
-  private static let agentUpdateRetryInterval: Duration = .seconds(30)
 
   @concurrent static func register(agent: AgentClient) async {
     registerLoginItemOnce()
@@ -33,42 +32,6 @@ nonisolated enum BackgroundServices {
   }
 
   private static func registerAgent(_ agent: AgentClient) async {
-    switch AgentRegistration.current {
-    case .notRegistered:
-      AgentRegistration.registerIfNeeded()
-    case .enabled where AgentRegistration.isFromAnotherBuild:
-      await replaceAgent(agent)
-    case .notFound:
-      ColimaLog.vm.error("agent plist not found in the app bundle or its signature does not match")
-    case .enabled, .requiresApproval:
-      break
-    }
-  }
-
-  /// Registration runs once per launch, so a postponed or failed update is retried here instead of waiting for a
-  /// relaunch.
-  private static func replaceAgent(_ agent: AgentClient) async {
-    var loggedPostponement = false
-    var loggedFailure = false
-    while AgentRegistration.current == .enabled, AgentRegistration.isFromAnotherBuild {
-      if await AgentRegistration.shouldDeferReplacement(readiness: await agent.prepareForUpdate()) {
-        if !loggedPostponement {
-          ColimaLog.vm.info("agent update postponed: a VM or machine command is still running")
-          loggedPostponement = true
-        }
-      } else {
-        do {
-          try await AgentRegistration.reregister()
-          ColimaLog.vm.info("agent re-registered for this build")
-          return
-        } catch {
-          if !loggedFailure {
-            ColimaLog.vm.error("agent update failed: \(error.localizedDescription, privacy: .public)")
-            loggedFailure = true
-          }
-        }
-      }
-      do { try await Task.sleep(for: agentUpdateRetryInterval) } catch { return }
-    }
+    await agent.updater.ensureCurrent()
   }
 }

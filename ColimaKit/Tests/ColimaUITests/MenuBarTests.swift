@@ -11,7 +11,8 @@ struct MenuBarIconTests {
 
   @Test func eachStateHasItsOwnImageAndLabel() {
     #expect(Set(states.map(\.menuBarImageName)).count == states.count)
-    #expect(Set(states.map { String(localized: $0.menuBarAccessibilityLabel) }).count == states.count)
+    #expect(
+      Set(states.map { String(localized: $0.menuBarAccessibilityLabel) }).count == states.count)
   }
 
   /// The menu bar tints a template image; a non-template one would stay black on a dark menu bar.
@@ -19,16 +20,21 @@ struct MenuBarIconTests {
     let products = Bundle(for: MenuBarBundleAnchor.self).bundleURL.deletingLastPathComponent()
     let resources = try #require(Bundle(url: products.appending(path: "ColimaKit_ColimaUI.bundle")))
     for state in states {
-      let image = try #require(resources.image(forResource: state.menuBarImageName), "\(state.menuBarImageName)")
+      let image = try #require(
+        resources.image(forResource: state.menuBarImageName), "\(state.menuBarImageName)")
       #expect(image.isTemplate, "\(state.menuBarImageName) is not a template")
     }
   }
 
   @Test func labelsNameTheState() {
-    #expect(String(localized: VMDisplayState.running.menuBarAccessibilityLabel) == "Colima: Running")
-    #expect(String(localized: VMDisplayState.stopped.menuBarAccessibilityLabel) == "Colima: Stopped")
-    #expect(String(localized: VMDisplayState.starting.menuBarAccessibilityLabel) == "Colima: Starting")
-    #expect(String(localized: VMDisplayState.stopping.menuBarAccessibilityLabel) == "Colima: Stopping")
+    #expect(
+      String(localized: VMDisplayState.running.menuBarAccessibilityLabel) == "Colima: Running")
+    #expect(
+      String(localized: VMDisplayState.stopped.menuBarAccessibilityLabel) == "Colima: Stopped")
+    #expect(
+      String(localized: VMDisplayState.starting.menuBarAccessibilityLabel) == "Colima: Starting")
+    #expect(
+      String(localized: VMDisplayState.stopping.menuBarAccessibilityLabel) == "Colima: Stopping")
   }
 }
 

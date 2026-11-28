@@ -8,8 +8,12 @@
     var body: some View {
       PreviewHost({ await VMUsageMonitorPreviews.make(scenario) }) { scene in
         VStack(spacing: 20) {
-          UsageChart(LocalizedStringResource("CPU", bundle: #bundle), series: scene.monitor.cpu, metric: .cpuPercent)
-          UsageChart(LocalizedStringResource("Memory", bundle: #bundle), series: scene.monitor.memory, metric: .memoryBytes)
+          UsageChart(
+            LocalizedStringResource("CPU", bundle: #bundle), series: scene.monitor.cpu,
+            metric: .cpuPercent)
+          UsageChart(
+            LocalizedStringResource("Memory", bundle: #bundle), series: scene.monitor.memory,
+            metric: .memoryBytes)
         }
       }
       .padding()

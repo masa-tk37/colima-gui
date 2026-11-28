@@ -14,9 +14,13 @@ private struct LimactlSandbox {
   var instanceDirectory: String { invocation.limaHome + "/cg-dev" }
   var callsPath: String { root.appendingPathComponent("calls.log").path }
 
-  init(create: String, delete: String = "echo deleted; rm -rf \"$LIMA_HOME/cg-dev\"", other: String = "exit 0") throws {
+  init(
+    create: String, delete: String = "echo deleted; rm -rf \"$LIMA_HOME/cg-dev\"",
+    other: String = "exit 0"
+  ) throws {
     let root = FileManager.default.temporaryDirectory
-      .appendingPathComponent("AgentMachineIntegrationTests-\(UUID().uuidString)", isDirectory: true)
+      .appendingPathComponent(
+        "AgentMachineIntegrationTests-\(UUID().uuidString)", isDirectory: true)
     let bin = root.appendingPathComponent("bin")
     let home = root.appendingPathComponent("home")
     try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
@@ -46,7 +50,8 @@ private struct LimactlSandbox {
 
   var launcher: LocalMachineCommandLauncher {
     LocalMachineCommandLauncher(
-      invocation: invocation, runner: ProcessRunner(pipeEOFGrace: .milliseconds(500), killGrace: .seconds(5)))
+      invocation: invocation,
+      runner: ProcessRunner(pipeEOFGrace: .milliseconds(500), killGrace: .seconds(5)))
   }
 
   func calls() -> [String] {
@@ -72,15 +77,6 @@ private func exitCodes(_ events: [ProcessEvent]) -> [Int32] {
 
 private func lines(_ events: [ProcessEvent]) -> [String] {
   events.compactMap { if case .output(let line) = $0 { line } else { nil } }
-}
-
-private func waitUntil(_ condition: () async -> Bool) async -> Bool {
-  let deadline = ContinuousClock.now + .seconds(10)
-  while ContinuousClock.now < deadline {
-    if await condition() { return true }
-    try? await Task.sleep(for: .milliseconds(20))
-  }
-  return false
 }
 
 private final class VersionedAgent: NSObject, NSXPCListenerDelegate, ColimaAgentProtocol,
@@ -109,6 +105,8 @@ private final class VersionedAgent: NSObject, NSXPCListenerDelegate, ColimaAgent
     return true
   }
 
+  func identify(reply: @escaping @Sendable (String?) -> Void) { reply(nil) }
+
   func hello(reply: @escaping @Sendable (Int) -> Void) { reply(version) }
 
   func start(runID: UUID, command: Data, reply: @escaping @Sendable (Int) -> Void) {
@@ -132,7 +130,8 @@ struct AgentMachineIntegrationTests {
     }
     let agent = AgentFixture(launcher: colima.launcher, machineLauncher: lima.launcher)
 
-    let events = await collectEvents(await agent.client().run(try decode(#"{"kind":"start","name":"dev"}"#)))
+    let events = await collectEvents(
+      await agent.client().run(try decode(#"{"kind":"start","name":"dev"}"#)))
 
     #expect(events == [.output("booting"), .output("ready"), .exited(code: 0)])
     #expect(lima.calls() == ["start --tty=false cg-dev"])
@@ -243,11 +242,11 @@ struct AgentMachineIntegrationTests {
     let agent = VersionedAgent(version: version)
     let client = AgentClient(
       makeConnection: { NSXPCConnection(listenerEndpoint: agent.listener.endpoint) },
-      registration: { .enabled }, acceptTimeout: .seconds(10))
+      acceptTimeout: .seconds(10), expectedBuild: nil, registrar: .inert)
 
     let events = await collectEvents(await client.run(try decode(createJSON)))
 
-    #expect(events == [.launchFailed(reason: AgentMessages.versionMismatch)])
+    #expect(events == [.launchFailed(reason: AgentMessages.staleHelper)])
     #expect(agent.startsReceived == 0)
   }
 }

@@ -38,7 +38,8 @@ struct MenuBarPresentation: Equatable {
 
     let shownFailure = operation == nil ? failure : nil
     failureTitle = shownFailure.map {
-      LocalizedStringResource("Last failure: \(String(localized: $0.kind.failureTitle))", bundle: #bundle)
+      LocalizedStringResource(
+        "Last failure: \(String(localized: $0.kind.failureTitle))", bundle: #bundle)
     }
     failureCause = shownFailure?.cause.message
 
@@ -73,24 +74,39 @@ struct MenuBarPresentation: Equatable {
       }
       switch state {
       case .stopping:
-        return Status(title: LocalizedStringResource("Stopping", bundle: #bundle), symbol: "stop.circle", tone: .busy, detail: detail)
+        return Status(
+          title: LocalizedStringResource("Stopping", bundle: #bundle), symbol: "stop.circle",
+          tone: .busy, detail: detail)
       case .starting, .running, .stopped:
-        return Status(title: LocalizedStringResource("Starting", bundle: #bundle), symbol: "play.circle", tone: .busy, detail: detail)
+        return Status(
+          title: LocalizedStringResource("Starting", bundle: #bundle), symbol: "play.circle",
+          tone: .busy, detail: detail)
       }
     case .colimaMissing:
       return Status(
-        title: LocalizedStringResource("Colima not found", bundle: #bundle), symbol: "exclamationmark.triangle.fill", tone: .caution)
+        title: LocalizedStringResource("Colima not found", bundle: #bundle),
+        symbol: "exclamationmark.triangle.fill", tone: .caution)
     case .ready:
-      return Status(title: LocalizedStringResource("Running", bundle: #bundle), symbol: "checkmark.circle.fill", tone: .running)
+      return Status(
+        title: LocalizedStringResource("Running", bundle: #bundle), symbol: "checkmark.circle.fill",
+        tone: .running)
     case .vmStopped:
       if case .present(let instance) = observation, instance.runState.isBroken {
-        return Status(title: LocalizedStringResource("Broken", bundle: #bundle), symbol: "exclamationmark.triangle.fill", tone: .caution)
+        return Status(
+          title: LocalizedStringResource("Broken", bundle: #bundle),
+          symbol: "exclamationmark.triangle.fill", tone: .caution)
       }
-      return Status(title: LocalizedStringResource("Stopped", bundle: #bundle), symbol: "pause.circle", tone: .neutral)
+      return Status(
+        title: LocalizedStringResource("Stopped", bundle: #bundle), symbol: "pause.circle",
+        tone: .neutral)
     case .vmAbsent:
-      return Status(title: LocalizedStringResource("Not created", bundle: #bundle), symbol: "shippingbox", tone: .neutral)
+      return Status(
+        title: LocalizedStringResource("Not created", bundle: #bundle), symbol: "shippingbox",
+        tone: .neutral)
     case .vmUnknown(let reason):
-      return Status(title: LocalizedStringResource("Unknown", bundle: #bundle), symbol: "questionmark.circle", tone: .neutral, detail: reason)
+      return Status(
+        title: LocalizedStringResource("Unknown", bundle: #bundle), symbol: "questionmark.circle",
+        tone: .neutral, detail: reason)
     }
   }
 }

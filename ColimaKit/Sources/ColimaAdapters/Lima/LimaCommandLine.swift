@@ -23,7 +23,8 @@ public struct LimaCommandLine: LimaCLI {
 
   /// A hung `limactl list` (a wedged host agent) must not hold the machine list or a create behind it forever.
   init(
-    invocation: LimaInvocation, runner: ProcessRunner, agent: any MachineAgent, readTimeout: Duration = .seconds(30)
+    invocation: LimaInvocation, runner: ProcessRunner, agent: any MachineAgent,
+    readTimeout: Duration = .seconds(30)
   ) {
     self.invocation = invocation
     self.runner = runner
@@ -55,9 +56,11 @@ public struct LimaCommandLine: LimaCLI {
     let operation = command.kind.rawValue
     let instance = command.name.instanceName
     guard limactlIsInstalled else {
-      let reason = String(localized: "limactl was not found at \(invocation.limactlPath).", bundle: #bundle)
+      let reason = String(
+        localized: "limactl was not found at \(invocation.limactlPath).", bundle: #bundle)
       ColimaLog.machine.error(
-        "limactl \(operation, privacy: .public) \(instance, privacy: .public) not started: limactl is missing")
+        "limactl \(operation, privacy: .public) \(instance, privacy: .public) not started: limactl is missing"
+      )
       return VMCommandRun(
         events: AsyncStream { continuation in
           continuation.yield(.launchFailed(reason: reason))
@@ -66,7 +69,8 @@ public struct LimaCommandLine: LimaCLI {
         terminate: { false })
     }
 
-    ColimaLog.machine.info("limactl \(operation, privacy: .public) \(instance, privacy: .public) started")
+    ColimaLog.machine.info(
+      "limactl \(operation, privacy: .public) \(instance, privacy: .public) started")
     let run = await agent.run(command)
     // Relaying through a task of our own logs the end even when nobody consumes `events`.
     let (events, continuation) = AsyncStream.makeStream(of: ProcessEvent.self)
@@ -75,7 +79,8 @@ public struct LimaCommandLine: LimaCLI {
         switch event {
         case .exited(let code):
           ColimaLog.machine.info(
-            "limactl \(operation, privacy: .public) \(instance, privacy: .public) exited with code \(code)")
+            "limactl \(operation, privacy: .public) \(instance, privacy: .public) exited with code \(code)"
+          )
         case .launchFailed(let reason):
           ColimaLog.machine.error(
             "limactl \(operation, privacy: .public) \(instance, privacy: .public) failed to launch: \(reason, privacy: .public)"
@@ -120,9 +125,11 @@ extension CollectedRun {
       return stdout
     case .exited(let code):
       let stderrLines = Self.tail(stderrText)
-      throw .nonZeroExit(code: code, output: stderrLines.isEmpty ? Self.tail(stdoutText) : stderrLines)
+      throw .nonZeroExit(
+        code: code, output: stderrLines.isEmpty ? Self.tail(stdoutText) : stderrLines)
     case .timedOut:
-      throw .launchFailed(reason: String(localized: "limactl did not respond in time.", bundle: #bundle))
+      throw .launchFailed(
+        reason: String(localized: "limactl did not respond in time.", bundle: #bundle))
     case .cancelled:
       throw .cancelled
     case .launchFailed(let reason):

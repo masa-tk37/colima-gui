@@ -13,7 +13,9 @@ public enum TerminalChoice: Sendable, Equatable, Codable {
 
   /// Falls back to `default` when the value is absent or cannot be decoded, so a stale or hand-edited default never blocks opening a shell.
   public init(storedData: Data?) {
-    guard let storedData, let choice = try? JSONDecoder().decode(TerminalChoice.self, from: storedData) else {
+    guard let storedData,
+      let choice = try? JSONDecoder().decode(TerminalChoice.self, from: storedData)
+    else {
       self = .default
       return
     }

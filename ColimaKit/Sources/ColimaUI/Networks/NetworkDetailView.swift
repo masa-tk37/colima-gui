@@ -11,22 +11,35 @@ struct NetworkDetailView: View {
   var body: some View {
     Form {
       Section(LocalizedStringResource("Overview", bundle: #bundle)) {
-        LabeledContent(LocalizedStringResource("Name", bundle: #bundle)) { Text(verbatim: summary.name).textSelection(.enabled) }
-        LabeledContent(LocalizedStringResource("Driver", bundle: #bundle)) { Text(verbatim: summary.driver).textSelection(.enabled) }
-        LabeledContent(LocalizedStringResource("Scope", bundle: #bundle)) { Text(verbatim: summary.scope).textSelection(.enabled) }
+        LabeledContent(LocalizedStringResource("Name", bundle: #bundle)) {
+          Text(verbatim: summary.name).textSelection(.enabled)
+        }
+        LabeledContent(LocalizedStringResource("Driver", bundle: #bundle)) {
+          Text(verbatim: summary.driver).textSelection(.enabled)
+        }
+        LabeledContent(LocalizedStringResource("Scope", bundle: #bundle)) {
+          Text(verbatim: summary.scope).textSelection(.enabled)
+        }
         if summary.ipam.isEmpty {
           LabeledContent(LocalizedStringResource("Subnet", bundle: #bundle)) { noValue }
           LabeledContent(LocalizedStringResource("Gateway", bundle: #bundle)) { noValue }
         } else {
           ForEach(Array(summary.ipam.enumerated()), id: \.offset) { _, config in
-            LabeledContent(LocalizedStringResource("Subnet", bundle: #bundle)) { value(config.subnet) }
-            LabeledContent(LocalizedStringResource("Gateway", bundle: #bundle)) { value(config.gateway) }
+            LabeledContent(LocalizedStringResource("Subnet", bundle: #bundle)) {
+              value(config.subnet)
+            }
+            LabeledContent(LocalizedStringResource("Gateway", bundle: #bundle)) {
+              value(config.gateway)
+            }
           }
         }
         if !store.canDelete(summary) {
-          Label(LocalizedStringResource("Built-in networks can't be deleted.", bundle: #bundle), systemImage: "lock")
-            .font(.callout)
-            .foregroundStyle(.secondary)
+          Label(
+            LocalizedStringResource("Built-in networks can't be deleted.", bundle: #bundle),
+            systemImage: "lock"
+          )
+          .font(.callout)
+          .foregroundStyle(.secondary)
         }
       }
       Section(LocalizedStringResource("Connected containers", bundle: #bundle)) {
@@ -41,11 +54,11 @@ struct NetworkDetailView: View {
   private var containers: some View {
     if let detail = store.detail.value {
       if let error = store.detail.error {
-        Label {
-          Text("Couldn't refresh: \(error.displayMessage)", bundle: #bundle).textSelection(.enabled)
-        } icon: {
-          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-        }
+        let reason = error.displayMessage
+        InlineErrorRow(
+          summary: LocalizedStringResource("Couldn't refresh: \(reason)", bundle: #bundle),
+          reason: reason
+        )
         .font(.callout)
       }
       if detail.containers.isEmpty {
@@ -57,11 +70,13 @@ struct NetworkDetailView: View {
         }
       }
     } else if let error = store.detail.error {
-      Label {
-        Text("Couldn't load connected containers: \(error.displayMessage)", bundle: #bundle).textSelection(.enabled)
-      } icon: {
-        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-      }
+      let reason = error.displayMessage
+      InlineErrorRow(
+        summary: LocalizedStringResource(
+          "Couldn't load connected containers: \(reason)", bundle: #bundle),
+        reason: reason
+      )
+      .font(.callout)
     } else {
       ProgressView(LocalizedStringResource("Loading…", bundle: #bundle)).controlSize(.small)
     }
@@ -78,10 +93,13 @@ struct NetworkDetailView: View {
           Image(systemName: "shippingbox").foregroundStyle(.secondary)
         }
         Spacer()
-        Button(LocalizedStringResource("Disconnect", bundle: #bundle), systemImage: "network.slash") { disconnect(container) }
-          .controlSize(.small)
-          .disabled(!controller.isDockerReady)
-          .help(LocalizedStringResource("Disconnect “\(container.name)” from this network", bundle: #bundle))
+        Button(LocalizedStringResource("Disconnect", bundle: #bundle), systemImage: "network.slash")
+        { disconnect(container) }
+        .controlSize(.small)
+        .disabled(!controller.isDockerReady)
+        .help(
+          LocalizedStringResource(
+            "Disconnect “\(container.name)” from this network", bundle: #bundle))
       }
       address("IPv4", container.ipv4Address)
       address("IPv6", container.ipv6Address)

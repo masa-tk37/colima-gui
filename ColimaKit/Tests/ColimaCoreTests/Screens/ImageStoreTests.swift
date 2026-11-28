@@ -11,7 +11,8 @@ private func image(_ id: String, tags: [String], size: Int64 = 1_000) -> ImageSu
 
 private func usingImage(_ imageID: String, id: String) -> ContainerSummary {
   ContainerSummary(
-    id: ContainerID(rawValue: id), name: id, image: "", state: .running, ports: [], labels: [:], networkNames: [],
+    id: ContainerID(rawValue: id), name: id, image: "", state: .running, ports: [], labels: [:],
+    networkNames: [],
     imageID: imageID)
 }
 
@@ -60,23 +61,30 @@ struct ImageStoreTests {
   // MARK: List
 
   @Test func refreshCountsTheContainersUsingEachImage() async {
-    let harness = Harness(images: [image("sha256:aaa", tags: ["web:1"]), image("sha256:bbb", tags: ["db:1"])])
+    let harness = Harness(images: [
+      image("sha256:aaa", tags: ["web:1"]), image("sha256:bbb", tags: ["db:1"]),
+    ])
     harness.engine.configure {
       $0.containers = .success([
-        usingImage("sha256:aaa", id: "c1"), usingImage("sha256:aaa", id: "c2"), usingImage("", id: "c3"),
+        usingImage("sha256:aaa", id: "c1"), usingImage("sha256:aaa", id: "c2"),
+        usingImage("", id: "c3"),
       ])
     }
     await harness.makeReady()
     await harness.store.refresh()
 
     let rows = harness.store.images.value ?? []
-    #expect(rows.first { $0.imageID == "sha256:aaa" }.flatMap(harness.store.containerCount(for:)) == 2)
-    #expect(rows.first { $0.imageID == "sha256:bbb" }.flatMap(harness.store.containerCount(for:)) == 0)
+    #expect(
+      rows.first { $0.imageID == "sha256:aaa" }.flatMap(harness.store.containerCount(for:)) == 2)
+    #expect(
+      rows.first { $0.imageID == "sha256:bbb" }.flatMap(harness.store.containerCount(for:)) == 0)
   }
 
   @Test func aFailedContainerListLeavesUsageUnknownButKeepsTheImages() async {
     let harness = Harness(images: [image("sha256:aaa", tags: ["web:1"])])
-    harness.engine.configure { $0.containers = .failure(.engineUnreachable(detail: "socket closed")) }
+    harness.engine.configure {
+      $0.containers = .failure(.engineUnreachable(detail: "socket closed"))
+    }
     await harness.makeReady()
     await harness.store.refresh()
 
@@ -233,7 +241,10 @@ struct ImageStoreTests {
     #expect(outcome == .started)
     #expect(again == .notPending)
     #expect(harness.store.pendingConfirmation == nil)
-    #expect(harness.engine.calls == [.listImages, .listContainers, .removeImage(target.reference), .listImages, .listContainers])
+    #expect(
+      harness.engine.calls == [
+        .listImages, .listContainers, .removeImage(target.reference), .listImages, .listContainers,
+      ])
     #expect(harness.store.removing.isEmpty)
     #expect(harness.store.removalFailures.isEmpty)
   }
@@ -346,7 +357,10 @@ struct ImageStoreTests {
 
     #expect(harness.store.removalFailures[target.reference] == message)
     #expect(harness.store.images.value?.map(\.reference) == [target.reference])
-    #expect(harness.engine.calls == [.listImages, .listContainers, .removeImage(target.reference), .listImages, .listContainers])
+    #expect(
+      harness.engine.calls == [
+        .listImages, .listContainers, .removeImage(target.reference), .listImages, .listContainers,
+      ])
     #expect(harness.store.removing.isEmpty)
   }
 

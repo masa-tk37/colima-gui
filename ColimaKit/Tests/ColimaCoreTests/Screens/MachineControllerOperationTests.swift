@@ -11,7 +11,8 @@ private func machineName(_ text: String) -> MachineName {
 
 private func instance(_ name: String, _ runState: MachineRunState = .running) -> MachineInstance {
   MachineInstance(
-    name: machineName(name), runState: runState, cpus: 2, memoryBytes: 4 << 30, diskBytes: 100 << 30,
+    name: machineName(name), runState: runState, cpus: 2, memoryBytes: 4 << 30,
+    diskBytes: 100 << 30,
     mounts: [], templateID: "ubuntu")
 }
 
@@ -90,7 +91,8 @@ struct MachineControllerOperationTests {
   @Test func startNeedsAStoppedMachineStopNeedsARunningOneAndDeleteNeedsAnyListedOne() async {
     let harness = await Harness(
       listing(
-        instance("on", .running), instance("off", .stopped), instance("odd", .other(rawStatus: "Paused")),
+        instance("on", .running), instance("off", .stopped),
+        instance("odd", .other(rawStatus: "Paused")),
         instance("bad", .broken(errors: ["no config"]))))
     let controller = harness.controller
     func flags(_ name: String) -> [Bool] {
@@ -147,14 +149,16 @@ struct MachineControllerOperationTests {
   // MARK: Start and stop
 
   @Test func startTakesTheSlotBeforeAnyAwaitAndShowsStarting() async {
-    let harness = await Harness(listing(instance("web", .stopped)), listings: [listing(instance("web"))])
+    let harness = await Harness(
+      listing(instance("web", .stopped)), listings: [listing(instance("web"))])
     let web = machineName("web")
 
     let outcome = harness.controller.performStart(web)
 
     #expect(outcome == .started)
     #expect(harness.controller.operations[web.key]?.kind == .start)
-    if case .thisSession? = harness.controller.operations[web.key]?.origin {} else {
+    if case .thisSession? = harness.controller.operations[web.key]?.origin {
+    } else {
       Issue.record("the slot must belong to this session")
     }
     #expect(harness.controller.rows().map(\.display) == [.starting])
@@ -174,7 +178,8 @@ struct MachineControllerOperationTests {
   }
 
   @Test func stopShowsStoppingAndRunsLimactlStop() async {
-    let harness = await Harness(listing(instance("web")), listings: [listing(instance("web", .stopped))])
+    let harness = await Harness(
+      listing(instance("web")), listings: [listing(instance("web", .stopped))])
     let web = machineName("web")
 
     #expect(harness.controller.stop(web) == .started)
@@ -190,7 +195,8 @@ struct MachineControllerOperationTests {
   }
 
   @Test func outputIsRecordedLineByLineWhileTheOperationRuns() async throws {
-    let harness = await Harness(listing(instance("web", .stopped)), listings: [listing(instance("web"))])
+    let harness = await Harness(
+      listing(instance("web", .stopped)), listings: [listing(instance("web"))])
     let web = machineName("web")
     harness.controller.performStart(web)
     let record = try #require(harness.controller.records[web.key])
@@ -214,7 +220,8 @@ struct MachineControllerOperationTests {
   // MARK: One operation per machine
 
   @Test func aSecondRequestOnTheSameMachineIsRefusedWhileTheFirstRuns() async {
-    let harness = await Harness(listing(instance("web", .stopped)), listings: [listing(instance("web"))])
+    let harness = await Harness(
+      listing(instance("web", .stopped)), listings: [listing(instance("web"))])
     let web = machineName("web")
 
     #expect(harness.controller.performStart(web) == .started)
@@ -263,7 +270,8 @@ struct MachineControllerOperationTests {
     vm.start()
     #expect(vm.activeOperation != nil)
 
-    let harness = await Harness(listing(instance("web", .stopped)), listings: [listing(instance("web"))])
+    let harness = await Harness(
+      listing(instance("web", .stopped)), listings: [listing(instance("web"))])
     #expect(harness.controller.performStart(machineName("web")) == .started)
     let process = await harness.cli.process(at: 0)
     process.exit(code: 0)
@@ -281,7 +289,9 @@ struct MachineControllerOperationTests {
     harness.cli.configure { $0.activeOperations = [[earlier("web", .start)]] }
     let rounds = RoundCounter()
     let controller = harness.controller
-    let monitor = Task { await controller.monitor(clock: ManualClock(), didCompleteRound: rounds.roundCompleted) }
+    let monitor = Task {
+      await controller.monitor(clock: ManualClock(), didCompleteRound: rounds.roundCompleted)
+    }
     await rounds.waitForRounds(1)
     monitor.cancel()
     await monitor.value
@@ -296,7 +306,8 @@ struct MachineControllerOperationTests {
   // MARK: Failures
 
   @Test func aFailureKeepsTheCauseAndTheLast50LinesVerbatim() async throws {
-    let harness = await Harness(listing(instance("web", .stopped)), listings: [listing(instance("web", .stopped))])
+    let harness = await Harness(
+      listing(instance("web", .stopped)), listings: [listing(instance("web", .stopped))])
     let web = machineName("web")
     let lines = (1...80).map { "  line \($0) \u{3042}  " }
     harness.cli.configure { $0.scriptedRuns = [lines.map { .output($0) } + [.exited(code: 1)]] }
@@ -339,7 +350,10 @@ struct MachineControllerOperationTests {
     await harness.task(for: "web")?.value
 
     let failure = try #require(harness.controller.failures[web.key])
-    if case .launchFailed = failure.cause {} else { Issue.record("expected a launch failure, got \(failure.cause)") }
+    if case .launchFailed = failure.cause {
+    } else {
+      Issue.record("expected a launch failure, got \(failure.cause)")
+    }
     #expect(failure.outputTail == ["partial"])
   }
 
@@ -365,7 +379,8 @@ struct MachineControllerOperationTests {
   }
 
   @Test func theNextOperationReplacesThePreviousRecordAndFailure() async throws {
-    let harness = await Harness(listing(instance("web", .stopped)), listings: [listing(instance("web", .stopped))])
+    let harness = await Harness(
+      listing(instance("web", .stopped)), listings: [listing(instance("web", .stopped))])
     let web = machineName("web")
     harness.cli.configure { $0.scriptedRuns = [[.output("boom"), .exited(code: 1)]] }
     harness.controller.performStart(web)
@@ -387,7 +402,8 @@ struct MachineControllerOperationTests {
   // MARK: The list is read again before the slot is released
 
   @Test func theSlotStaysHeldAndTheFailureHiddenUntilTheFinalReadLands() async throws {
-    let harness = await Harness(listing(instance("web", .stopped)), listings: [listing(instance("web", .stopped))])
+    let harness = await Harness(
+      listing(instance("web", .stopped)), listings: [listing(instance("web", .stopped))])
     let web = machineName("web")
     let gate = ArrivalGate()
     harness.cli.configure {
@@ -438,7 +454,9 @@ struct MachineControllerOperationTests {
     #expect(harness.controller.operations.isEmpty)
   }
 
-  @Test func aReadThatBeganBeforeAnOperationStartedIsDroppedWhenItLandsDuringTheOperation() async throws {
+  @Test func aReadThatBeganBeforeAnOperationStartedIsDroppedWhenItLandsDuringTheOperation()
+    async throws
+  {
     let harness = await Harness(
       listing(instance("web", .stopped)),
       listings: [listing(instance("stale")), listing(instance("web"))])
@@ -498,12 +516,15 @@ struct MachineControllerOperationTests {
     }
     let rounds = RoundCounter()
     let controller = harness.controller
-    let monitor = Task { await controller.monitor(clock: ManualClock(), didCompleteRound: rounds.roundCompleted) }
+    let monitor = Task {
+      await controller.monitor(clock: ManualClock(), didCompleteRound: rounds.roundCompleted)
+    }
     await rounds.waitForRounds(1)
     monitor.cancel()
     await monitor.value
 
-    if case .thisSession? = controller.operations[web.key]?.origin {} else {
+    if case .thisSession? = controller.operations[web.key]?.origin {
+    } else {
       Issue.record("the earlier session's answer replaced this session's slot")
     }
     #expect(controller.operations[web.key]?.kind == .start)
@@ -516,7 +537,9 @@ struct MachineControllerOperationTests {
     await harness.task(for: "web")?.value
   }
 
-  @Test func anEarlierSessionAnswerThatArrivesAfterThisSessionsOperationEndedIsDropped() async throws {
+  @Test func anEarlierSessionAnswerThatArrivesAfterThisSessionsOperationEndedIsDropped()
+    async throws
+  {
     let harness = await Harness()
     harness.cli.configure {
       $0.listInstances = [
@@ -529,7 +552,9 @@ struct MachineControllerOperationTests {
     let clock = ManualClock()
     let rounds = RoundCounter()
     let controller = harness.controller
-    let monitor = Task { await controller.monitor(clock: clock, didCompleteRound: rounds.roundCompleted) }
+    let monitor = Task {
+      await controller.monitor(clock: clock, didCompleteRound: rounds.roundCompleted)
+    }
     await gate.waitForArrivals(1)
 
     let web = machineName("web")

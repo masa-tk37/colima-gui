@@ -37,7 +37,10 @@ extension NetworkStore {
       intent: .pruneNetworks(ids: candidates.map(\.id)),
       origin: .window,
       title: String(localized: "Delete \(candidates.count) unused networks?", bundle: #bundle),
-      message: String(localized: "Networks that no running container is connected to are deleted. Networks referenced only by stopped containers are deleted too, and those containers may fail to start next time.", bundle: #bundle),
+      message: String(
+        localized:
+          "Networks that no running container is connected to are deleted. Networks referenced only by stopped containers are deleted too, and those containers may fail to start next time.",
+        bundle: #bundle),
       itemGroups: [ConfirmationItemGroup(title: nil, items: candidates.map(\.name))],
       confirmLabel: String(localized: "Delete", bundle: #bundle)
     )
@@ -107,8 +110,13 @@ extension NetworkStore {
       ?? network.rawValue
     pendingConfirmation = ConfirmationRequest(
       intent: .disconnect(container: container, network: network),
-      title: String(localized: "Disconnect the container “\(containerName)” from the network “\(networkName)”?", bundle: #bundle),
-      message: String(localized: "After disconnecting, the container can no longer communicate with other containers on this network.", bundle: #bundle),
+      title: String(
+        localized: "Disconnect the container “\(containerName)” from the network “\(networkName)”?",
+        bundle: #bundle),
+      message: String(
+        localized:
+          "After disconnecting, the container can no longer communicate with other containers on this network.",
+        bundle: #bundle),
       item: containerName,
       confirmLabel: String(localized: "Disconnect", bundle: #bundle)
     )

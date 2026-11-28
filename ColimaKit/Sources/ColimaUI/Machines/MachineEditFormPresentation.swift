@@ -13,14 +13,18 @@ struct MachineEditFormPresentation: Equatable {
   }
 
   var input: MachineEditInput
+  let diskFloorGiB: Int
+  let offersReachableNetwork: Bool
   private var attempt = Attempt.none
   /// Set once a save has started, so the form stays up while the sheet closes and a second submit does nothing.
   private(set) var saveStarted = false
 
   init(instance: MachineInstance) {
+    diskFloorGiB = Self.wholeGiB(roundingUp: instance.diskBytes)
+    offersReachableNetwork = instance.vzNAT == nil
     input = MachineEditInput(
       cpus: String(instance.cpus), memoryGiB: Self.gibText(bytes: instance.memoryBytes),
-      diskGiB: String(Self.wholeGiB(roundingUp: instance.diskBytes)), mounts: instance.mounts)
+      diskGiB: String(diskFloorGiB), mounts: instance.mounts)
   }
 
   static func content(canEdit: Bool, saveStarted: Bool = false) -> Content {
@@ -55,7 +59,8 @@ struct MachineEditFormPresentation: Equatable {
   mutating func setWritable(_ writable: Bool, at index: Int) {
     guard input.mounts.indices.contains(index) else { return }
     let current = input.mounts[index]
-    input.mounts[index] = MachineMount(path: current.path, writable: writable, mountPoint: current.mountPoint)
+    input.mounts[index] = MachineMount(
+      path: current.path, writable: writable, mountPoint: current.mountPoint)
   }
 
   // MARK: Outcomes
@@ -76,7 +81,8 @@ struct MachineEditFormPresentation: Equatable {
   }
 
   func errors(for field: MachineField) -> [String] {
-    guard case .invalid(let failure, let submitted) = attempt, isUnchanged(field, since: submitted) else { return [] }
+    guard case .invalid(let failure, let submitted) = attempt, isUnchanged(field, since: submitted)
+    else { return [] }
     return failure.fields.filter { $0.field == field }.map(\.message)
   }
 

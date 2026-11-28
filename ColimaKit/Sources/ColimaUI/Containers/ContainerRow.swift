@@ -13,8 +13,12 @@ enum DeleteNotice: Equatable {
 
   var message: LocalizedStringResource {
     switch self {
-    case .stopFirst: LocalizedStringResource("A running container can't be deleted. Stop it first.", bundle: #bundle)
-    case .busy: LocalizedStringResource("This container is busy, so it can't be deleted now.", bundle: #bundle)
+    case .stopFirst:
+      LocalizedStringResource(
+        "A running container can't be deleted. Stop it first.", bundle: #bundle)
+    case .busy:
+      LocalizedStringResource(
+        "This container is busy, so it can't be deleted now.", bundle: #bundle)
     }
   }
 }
@@ -74,15 +78,23 @@ struct ContainerRow: View {
     .padding(.vertical, 2)
     .accessibilityElement(children: .contain)
     .contextMenu {
-      Button(LocalizedStringResource("Start", bundle: #bundle), systemImage: "play.fill") { actions.perform(.start, container.id) }
-        .disabled(!canStart)
-      Button(LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill") { actions.perform(.stop, container.id) }
-        .disabled(!canStop)
-      Button(LocalizedStringResource("Restart", bundle: #bundle), systemImage: "arrow.clockwise") { actions.perform(.restart, container.id) }
-        .disabled(!canStop)
+      Button(LocalizedStringResource("Start", bundle: #bundle), systemImage: "play.fill") {
+        actions.perform(.start, container.id)
+      }
+      .disabled(!canStart)
+      Button(LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill") {
+        actions.perform(.stop, container.id)
+      }
+      .disabled(!canStop)
+      Button(LocalizedStringResource("Restart", bundle: #bundle), systemImage: "arrow.clockwise") {
+        actions.perform(.restart, container.id)
+      }
+      .disabled(!canStop)
       Divider()
-      Button(LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash", role: .destructive) { actions.delete(container.id) }
-        .disabled(isOperating)
+      Button(
+        LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash", role: .destructive
+      ) { actions.delete(container.id) }
+      .disabled(isOperating)
     }
   }
 
@@ -90,11 +102,13 @@ struct ContainerRow: View {
     HStack(spacing: 6) {
       if container.state.isRunning {
         CircleActionButton(
-          title: LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill", isEnabled: canStop
+          title: LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill",
+          isEnabled: canStop
         ) { actions.perform(.stop, container.id) }
       } else {
         CircleActionButton(
-          title: LocalizedStringResource("Start", bundle: #bundle), systemImage: "play.fill", isEnabled: canStart
+          title: LocalizedStringResource("Start", bundle: #bundle), systemImage: "play.fill",
+          isEnabled: canStart
         ) { actions.perform(.start, container.id) }
       }
       CircleActionButton(
@@ -102,7 +116,8 @@ struct ContainerRow: View {
         isEnabled: canStop
       ) { actions.perform(.restart, container.id) }
       CircleActionButton(
-        title: LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash", role: .destructive,
+        title: LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash",
+        role: .destructive,
         isEnabled: !isOperating
       ) { actions.delete(container.id) }
     }
@@ -139,11 +154,14 @@ extension ContainerState {
   var displayName: String {
     switch self {
     // Own keys: the VM states and the list columns share these English words but not their Japanese.
-    case .running: String(localized: "containerState.running", defaultValue: "Running", bundle: #bundle)
+    case .running:
+      String(localized: "containerState.running", defaultValue: "Running", bundle: #bundle)
     case .other(let rawState):
       switch rawState {
-      case "exited": String(localized: "containerState.exited", defaultValue: "Stopped", bundle: #bundle)
-      case "created": String(localized: "containerState.created", defaultValue: "Created", bundle: #bundle)
+      case "exited":
+        String(localized: "containerState.exited", defaultValue: "Stopped", bundle: #bundle)
+      case "created":
+        String(localized: "containerState.created", defaultValue: "Created", bundle: #bundle)
       case "paused": String(localized: "Paused", bundle: #bundle)
       case "restarting": String(localized: "Restarting", bundle: #bundle)
       case "removing": String(localized: "Removing", bundle: #bundle)
@@ -157,10 +175,14 @@ extension ContainerState {
 extension ContainerOperation {
   func failureText(detail: String) -> LocalizedStringResource {
     switch self {
-    case .action(.start): LocalizedStringResource("Couldn't start the container: \(detail)", bundle: #bundle)
-    case .action(.stop): LocalizedStringResource("Couldn't stop the container: \(detail)", bundle: #bundle)
-    case .action(.restart): LocalizedStringResource("Couldn't restart the container: \(detail)", bundle: #bundle)
-    case .delete: LocalizedStringResource("Couldn't delete the container: \(detail)", bundle: #bundle)
+    case .action(.start):
+      LocalizedStringResource("Couldn't start the container: \(detail)", bundle: #bundle)
+    case .action(.stop):
+      LocalizedStringResource("Couldn't stop the container: \(detail)", bundle: #bundle)
+    case .action(.restart):
+      LocalizedStringResource("Couldn't restart the container: \(detail)", bundle: #bundle)
+    case .delete:
+      LocalizedStringResource("Couldn't delete the container: \(detail)", bundle: #bundle)
     }
   }
 }

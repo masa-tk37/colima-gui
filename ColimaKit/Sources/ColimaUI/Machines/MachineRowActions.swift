@@ -28,7 +28,8 @@ struct MachineRowActions: View {
       ) { handlers.edit(name) }
       if state.cancelCreate == .hidden {
         CircleActionButton(
-          title: LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash", role: .destructive,
+          title: LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash",
+          role: .destructive,
           isEnabled: state.deleteEnabled
         ) { handlers.delete(name) }
       } else {
@@ -46,11 +47,13 @@ struct MachineRowActions: View {
     switch state.toggle {
     case .start(let enabled):
       CircleActionButton(
-        title: LocalizedStringResource("Start", bundle: #bundle), systemImage: "play.fill", isEnabled: enabled
+        title: LocalizedStringResource("Start", bundle: #bundle), systemImage: "play.fill",
+        isEnabled: enabled
       ) { handlers.start(name) }
     case .stop(let enabled):
       CircleActionButton(
-        title: LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill", isEnabled: enabled
+        title: LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill",
+        isEnabled: enabled
       ) { handlers.stop(name) }
     }
   }
@@ -64,22 +67,34 @@ struct MachineRowMenu: View {
   var body: some View {
     switch state.toggle {
     case .start(let enabled):
-      Button(LocalizedStringResource("Start", bundle: #bundle), systemImage: "play.fill") { handlers.start(name) }
-        .disabled(!enabled)
+      Button(LocalizedStringResource("Start", bundle: #bundle), systemImage: "play.fill") {
+        handlers.start(name)
+      }
+      .disabled(!enabled)
     case .stop(let enabled):
-      Button(LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill") { handlers.stop(name) }
-        .disabled(!enabled)
+      Button(LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill") {
+        handlers.stop(name)
+      }
+      .disabled(!enabled)
     }
-    Button(LocalizedStringResource("Open shell", bundle: #bundle), systemImage: "terminal") { handlers.openShell(name) }
-      .disabled(!state.shellEnabled)
-    Button(LocalizedStringResource("Edit", bundle: #bundle), systemImage: "slider.horizontal.3") { handlers.edit(name) }
-      .disabled(!state.editEnabled)
+    Button(LocalizedStringResource("Open shell", bundle: #bundle), systemImage: "terminal") {
+      handlers.openShell(name)
+    }
+    .disabled(!state.shellEnabled)
+    Button(LocalizedStringResource("Edit", bundle: #bundle), systemImage: "slider.horizontal.3") {
+      handlers.edit(name)
+    }
+    .disabled(!state.editEnabled)
     Divider()
     if state.cancelCreate != .hidden {
-      Button(LocalizedStringResource("Cancel creation", bundle: #bundle), systemImage: "xmark") { handlers.cancelCreate(name) }
-        .disabled(state.cancelCreate != .enabled)
+      Button(LocalizedStringResource("Cancel creation", bundle: #bundle), systemImage: "xmark") {
+        handlers.cancelCreate(name)
+      }
+      .disabled(state.cancelCreate != .enabled)
     }
-    Button(LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash", role: .destructive) { handlers.delete(name) }
-      .disabled(!state.deleteEnabled)
+    Button(
+      LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash", role: .destructive
+    ) { handlers.delete(name) }
+    .disabled(!state.deleteEnabled)
   }
 }

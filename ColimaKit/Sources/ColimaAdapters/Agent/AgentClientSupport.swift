@@ -11,8 +11,9 @@ extension AgentClient {
         connection.setCodeSigningRequirement("identifier \"\(AgentXPC.serviceName)\"")
         return connection
       },
-      registration: { AgentRegistration.registerIfNeeded() },
-      acceptTimeout: .seconds(30)
+      acceptTimeout: .seconds(30),
+      expectedBuild: { AgentRegistration.bundledAgentBuild() },
+      registrar: .live
     )
   }
 

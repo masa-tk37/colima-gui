@@ -10,11 +10,13 @@ private func machineName(_ text: String) -> MachineName {
 
 private func instance(_ name: String, _ runState: MachineRunState = .stopped) -> MachineInstance {
   MachineInstance(
-    name: machineName(name), runState: runState, cpus: 2, memoryBytes: 4 << 30, diskBytes: 100 << 30,
+    name: machineName(name), runState: runState, cpus: 2, memoryBytes: 4 << 30,
+    diskBytes: 100 << 30,
     mounts: [], templateID: "ubuntu")
 }
 
-private func listing(_ instances: MachineInstance..., unowned: Set<MachineKey> = []) -> LimaListing {
+private func listing(_ instances: MachineInstance..., unowned: Set<MachineKey> = []) -> LimaListing
+{
   LimaListing(machines: instances, unownedMachineKeys: unowned)
 }
 
@@ -156,11 +158,15 @@ struct MachineControllerCreateTests {
   @Test func aCreateRunningFromAnEarlierSessionMakesTheSameNameBusy() async {
     let harness = await Harness()
     harness.cli.configure {
-      $0.activeOperations = [[ActiveMachineOperation(runID: UUID(), name: machineName("dev"), kind: .create)]]
+      $0.activeOperations = [
+        [ActiveMachineOperation(runID: UUID(), name: machineName("dev"), kind: .create)]
+      ]
     }
     let rounds = RoundCounter()
     let controller = harness.controller
-    let monitor = Task { await controller.monitor(clock: ManualClock(), didCompleteRound: rounds.roundCompleted) }
+    let monitor = Task {
+      await controller.monitor(clock: ManualClock(), didCompleteRound: rounds.roundCompleted)
+    }
     await rounds.waitForRounds(1)
     monitor.cancel()
     await monitor.value
@@ -187,11 +193,15 @@ struct MachineControllerCreateTests {
   @Test func aSlotOnAnUnlistedNameIsNeverTakenOver() async {
     let harness = await Harness()
     harness.cli.configure {
-      $0.activeOperations = [[ActiveMachineOperation(runID: UUID(), name: machineName("dev"), kind: .delete)]]
+      $0.activeOperations = [
+        [ActiveMachineOperation(runID: UUID(), name: machineName("dev"), kind: .delete)]
+      ]
     }
     let rounds = RoundCounter()
     let controller = harness.controller
-    let monitor = Task { await controller.monitor(clock: ManualClock(), didCompleteRound: rounds.roundCompleted) }
+    let monitor = Task {
+      await controller.monitor(clock: ManualClock(), didCompleteRound: rounds.roundCompleted)
+    }
     await rounds.waitForRounds(1)
     monitor.cancel()
     await monitor.value
@@ -228,7 +238,8 @@ struct MachineControllerCreateTests {
   @Test func aNameTakenByAnUnownedInstanceInTheFreshReadReleasesTheSlotAndRunsNothing() async {
     let key = unownedKey("cg-dev")!
     let harness = await Harness([listing(), listing(unowned: [key])])
-    let earlierRecord = MachineOperationRecord(kind: .create, startedAt: Date(timeIntervalSince1970: 1))
+    let earlierRecord = MachineOperationRecord(
+      kind: .create, startedAt: Date(timeIntervalSince1970: 1))
     let earlierFailure = MachineOperationFailure(
       name: machineName("dev"), kind: .create, cause: .exited(code: 1), outputLines: ["old"])
     harness.controller.records[harness.key("dev")] = earlierRecord
@@ -280,7 +291,9 @@ struct MachineControllerCreateTests {
     #expect(harness.controller.operations.isEmpty)
   }
 
-  @Test func aFailedFreshReadStillSendsTheCreateBecauseTheAgentAndLimaRefuseAnExistingInstance() async {
+  @Test func aFailedFreshReadStillSendsTheCreateBecauseTheAgentAndLimaRefuseAnExistingInstance()
+    async
+  {
     let harness = await Harness()
     harness.cli.configure {
       $0.listInstances = [.success(listing()), .failure(.nonZeroExit(code: 1, output: ["boom"]))]
@@ -323,7 +336,9 @@ struct MachineControllerCreateTests {
   }
 
   @Test func theCreatingRowGivesWayToTheListedMachineWithoutDuplicates() async {
-    let harness = await Harness([listing(), listing(), listing(instance("dev", .other(rawStatus: "Creating")))])
+    let harness = await Harness([
+      listing(), listing(), listing(instance("dev", .other(rawStatus: "Creating"))),
+    ])
     #expect(await harness.controller.create(form("dev"), templates: [ubuntu]) == .started)
 
     await harness.controller.refreshNow()
@@ -353,7 +368,9 @@ struct MachineControllerCreateTests {
   @Test func aFailedCreateKeepsLimasOutputVerbatimAndLeavesNoRow() async {
     let harness = await Harness([listing(), listing(), listing()])
     let output = ["downloading", "FATA[0003] disk image is corrupt", "  indented as Lima wrote it"]
-    harness.cli.configure { $0.scriptedRuns = [output.map(ProcessEvent.output) + [.exited(code: 1)]] }
+    harness.cli.configure {
+      $0.scriptedRuns = [output.map(ProcessEvent.output) + [.exited(code: 1)]]
+    }
 
     #expect(await harness.controller.create(form("dev"), templates: [ubuntu]) == .started)
     await harness.task(for: "dev")?.value
@@ -377,7 +394,9 @@ struct MachineControllerCreateTests {
     #expect(await harness.controller.create(form("dev"), templates: [ubuntu]) == .started)
     await harness.task(for: "dev")?.value
 
-    #expect(harness.controller.failures[harness.key("dev")]?.cause == .launchFailed(reason: "agent unreachable"))
+    #expect(
+      harness.controller.failures[harness.key("dev")]?.cause
+        == .launchFailed(reason: "agent unreachable"))
     #expect(harness.controller.rows().isEmpty)
   }
 

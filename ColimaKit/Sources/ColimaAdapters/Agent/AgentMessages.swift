@@ -12,7 +12,11 @@ enum AgentMessages {
         localized:
           "The ColimaGUI background helper is turned off. Turn on ColimaGUI in System Settings > General > Login Items & Extensions, then retry.",
         bundle: #bundle)
-    case .notRegistered, .notFound:
+    case .notRegistered:
+      String(
+        localized: "The background helper is not registered yet. Retry in a moment.",
+        bundle: #bundle)
+    case .notFound:
       String(
         localized:
           "The ColimaGUI background helper could not be registered. Reinstall ColimaGUI, then retry.",
@@ -47,6 +51,20 @@ enum AgentMessages {
     }
   }
 
+  static var helperUnreachable: String {
+    String(
+      localized:
+        "Could not connect to the background helper before sending the command. Retry in a moment.",
+      bundle: #bundle)
+  }
+
+  static var bundledBuildUnreadable: String {
+    String(
+      localized:
+        "Could not read the signature of the bundled background helper. Retry in a moment.",
+      bundle: #bundle)
+  }
+
   static var helperStopped: String {
     String(
       localized:
@@ -61,10 +79,15 @@ enum AgentMessages {
       bundle: #bundle)
   }
 
-  static var versionMismatch: String {
+  static var staleHelper: String {
     String(
       localized:
-        "The background helper belongs to a different version of ColimaGUI. Quit and reopen ColimaGUI, then retry.",
+        "The background helper is being updated to this version of ColimaGUI. Retry in a moment.",
       bundle: #bundle)
+  }
+
+  static func explained(_ message: String, failure: String?) -> String {
+    guard let failure, !failure.isEmpty else { return message }
+    return message + "\n" + String(localized: "Last error: \(failure)", bundle: #bundle)
   }
 }

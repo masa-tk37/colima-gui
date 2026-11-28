@@ -52,7 +52,8 @@ public struct ContainerListView: View {
       await store.refresh()
     } content: { containers in
       if containers.isEmpty {
-        ContentUnavailableView(LocalizedStringResource("No containers", bundle: #bundle), systemImage: "shippingbox",
+        ContentUnavailableView(
+          LocalizedStringResource("No containers", bundle: #bundle), systemImage: "shippingbox",
           description: Text("Containers you create appear here.", bundle: #bundle))
       } else {
         list

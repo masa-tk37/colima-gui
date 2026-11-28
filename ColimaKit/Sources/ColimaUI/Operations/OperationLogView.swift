@@ -15,8 +15,10 @@ public struct OperationLogView: View {
           .id(record.id)
       } else {
         ContentUnavailableView(
-          LocalizedStringResource("No VM operations yet", bundle: #bundle), systemImage: "text.alignleft",
-          description: Text("colima's output appears here when you start, stop or create the VM.", bundle: #bundle))
+          LocalizedStringResource("No VM operations yet", bundle: #bundle),
+          systemImage: "text.alignleft",
+          description: Text(
+            "colima's output appears here when you start, stop or create the VM.", bundle: #bundle))
       }
     }
     .navigationTitle(LocalizedStringResource("Operation log", bundle: #bundle))
@@ -30,8 +32,19 @@ private struct OperationRecordView: View {
   @State private var position = ScrollPosition(edge: .bottom)
 
   var body: some View {
+    let failure = operationFailure
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 2) {
+        if let failure {
+          VStack(alignment: .leading, spacing: 8) {
+            LabeledContent(
+              LocalizedStringResource("Stage", bundle: #bundle), value: failure.stage.label)
+            Text("Cause", bundle: #bundle).font(.headline)
+            Text(verbatim: failure.cause.message)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .padding(.bottom, 12)
+        }
         ForEach(record.lines) { line in
           Text(verbatim: line.text)
             .font(.callout.monospaced())
@@ -43,14 +56,20 @@ private struct OperationRecordView: View {
       .padding(12)
     }
     .overlay {
-      if record.lines.isEmpty {
+      if record.lines.isEmpty, failure == nil {
         Text("No output yet", bundle: #bundle).foregroundStyle(.secondary)
       }
     }
     .modifier(
-      LogTailFollowing(isPinnedToBottom: $isPinnedToBottom, position: $position, trigger: record.lines.last?.id))
+      LogTailFollowing(
+        isPinnedToBottom: $isPinnedToBottom, position: $position, trigger: record.lines.last?.id)
+    )
     .safeAreaBar(edge: .top) { RecordHeader(record: record) }
     .scrollEdgeEffectStyle(.hard, for: .top)
+  }
+  private var operationFailure: VMOperationFailure? {
+    if case .failed(let failure) = record.outcome { return failure }
+    return nil
   }
 }
 
@@ -62,6 +81,9 @@ private struct RecordHeader: View {
       status
       Text(verbatim: record.kind.label).font(.headline)
       Spacer()
+      if case .failed(let failure) = record.outcome {
+        ErrorDetailsButton(reason: failure.cause.message)
+      }
       Text(record.startedAt, format: .dateTime.hour().minute().second())
         .font(.callout.monospacedDigit())
         .foregroundStyle(.secondary)

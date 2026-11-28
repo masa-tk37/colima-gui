@@ -97,7 +97,10 @@ public final class ContainerStore {
     pendingConfirmation = ConfirmationRequest(
       intent: .deleteContainer(id),
       title: String(localized: "Delete the container “\(name)”?", bundle: #bundle),
-      message: String(localized: "Deleting a container discards changes made to files inside it and cannot be undone. Volumes are not deleted.", bundle: #bundle),
+      message: String(
+        localized:
+          "Deleting a container discards changes made to files inside it and cannot be undone. Volumes are not deleted.",
+        bundle: #bundle),
       item: name,
       confirmLabel: String(localized: "Delete", bundle: #bundle)
     )
@@ -138,7 +141,9 @@ public final class ContainerStore {
       guard !detail.isRunning else {
         operationFailures[id] = ContainerOperationFailure(
           operation: .delete,
-          message: String(localized: "The container was not deleted because it is running. Stop it first.", bundle: #bundle)
+          message: String(
+            localized: "The container was not deleted because it is running. Stop it first.",
+            bundle: #bundle)
         )
         return
       }
@@ -164,7 +169,10 @@ public final class ContainerStore {
         reserved.append(member)
         operationFailures[member] = nil
       } else {
-        skipped[member] = String(localized: "This container is busy with another operation, so the action was not performed.", bundle: #bundle)
+        skipped[member] = String(
+          localized:
+            "This container is busy with another operation, so the action was not performed.",
+          bundle: #bundle)
       }
     }
 

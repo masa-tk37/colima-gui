@@ -8,14 +8,20 @@ struct TerminalSettingsSection: View {
   @State private var presentation: TerminalSettingsPresentation
   @State private var choosingApplication = false
 
-  init(model: TerminalModel, presentation: TerminalSettingsPresentation = TerminalSettingsPresentation()) {
+  init(
+    model: TerminalModel,
+    presentation: TerminalSettingsPresentation = TerminalSettingsPresentation()
+  ) {
     self.model = model
     _presentation = State(initialValue: presentation)
   }
 
   var body: some View {
     Section {
-      Picker(LocalizedStringResource("Terminal for machine shells", bundle: #bundle), selection: optionBinding) {
+      Picker(
+        LocalizedStringResource("Terminal for machine shells", bundle: #bundle),
+        selection: optionBinding
+      ) {
         Text("Terminal", bundle: #bundle).tag(TerminalSettingsPresentation.Option.terminal)
         Text("Ghostty", bundle: #bundle).tag(TerminalSettingsPresentation.Option.ghostty)
         Text("Other…", bundle: #bundle).tag(TerminalSettingsPresentation.Option.other)
@@ -33,7 +39,9 @@ struct TerminalSettingsSection: View {
           Text("That item is not an application. The terminal was not changed.", bundle: #bundle),
           systemImage: "xmark.octagon")
       }
-      if let missing = TerminalSettingsPresentation.missing(choice: model.choice, availability: model.availability) {
+      if let missing = TerminalSettingsPresentation.missing(
+        choice: model.choice, availability: model.availability)
+      {
         notice(Text(verbatim: missingMessage(missing)), systemImage: "exclamationmark.triangle")
       }
     } header: {
@@ -42,7 +50,8 @@ struct TerminalSettingsSection: View {
       Text("Opening a shell in a machine uses this app.", bundle: #bundle)
     }
     .task { await model.refreshAvailability() }
-    .fileImporter(isPresented: $choosingApplication, allowedContentTypes: [.application]) { result in
+    .fileImporter(isPresented: $choosingApplication, allowedContentTypes: [.application]) {
+      result in
       guard case .success(let url) = result else { return }
       Task { presentation.apply(await model.selectCustomApplication(at: url)) }
     }
@@ -56,7 +65,9 @@ struct TerminalSettingsSection: View {
         case .terminal: choose(.terminal)
         case .ghostty: choose(.ghostty)
         case .other:
-          if TerminalSettingsPresentation.option(for: model.choice) != .other { chooseApplication() }
+          if TerminalSettingsPresentation.option(for: model.choice) != .other {
+            chooseApplication()
+          }
         }
       })
   }
@@ -99,7 +110,8 @@ struct TerminalSettingsSection: View {
       path: "/Applications/Warp.app", bundleIdentifier: "dev.warp.Warp", displayName: "Warp")
 
     func make() async -> (TerminalModel, TerminalSettingsPresentation) {
-      let scene = await TerminalModelPreviews.make(self == .terminalNotFound ? .terminalNotFound : .available)
+      let scene = await TerminalModelPreviews.make(
+        self == .terminalNotFound ? .terminalNotFound : .available)
       let model = scene.model
       var presentation = TerminalSettingsPresentation()
       let someApp = URL(fileURLWithPath: "/Applications/Warp.app")
@@ -112,7 +124,8 @@ struct TerminalSettingsSection: View {
         scene.launcher.configure { $0.customApplication = Self.warp }
         _ = await model.selectCustomApplication(at: someApp)
       case .rejected:
-        presentation.apply(await model.selectCustomApplication(at: URL(fileURLWithPath: "/Users/preview/notes.txt")))
+        presentation.apply(
+          await model.selectCustomApplication(at: URL(fileURLWithPath: "/Users/preview/notes.txt")))
       case .ghosttyNotFound:
         scene.launcher.configure { $0.availability = .notFound }
         await model.select(.ghostty)

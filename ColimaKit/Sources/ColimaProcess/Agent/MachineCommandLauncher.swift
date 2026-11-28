@@ -10,7 +10,9 @@ package struct LocalMachineCommandLauncher: MachineCommandLauncher {
   private let invocation: LimaInvocation
   private let runner: ProcessRunner
 
-  package init(invocation: LimaInvocation = LimaInvocation(), runner: ProcessRunner = ProcessRunner()) {
+  package init(
+    invocation: LimaInvocation = LimaInvocation(), runner: ProcessRunner = ProcessRunner()
+  ) {
     self.invocation = invocation
     self.runner = runner
   }
@@ -61,7 +63,9 @@ package struct LocalMachineCommandLauncher: MachineCommandLauncher {
       })
   }
 
-  private func cleanUp(_ name: MachineName, into continuation: AsyncStream<ProcessEvent>.Continuation) async {
+  private func cleanUp(
+    _ name: MachineName, into continuation: AsyncStream<ProcessEvent>.Continuation
+  ) async {
     let arguments = MachineCommand.delete(name).arguments
     let cleanup = await runner.run(invocation.make(arguments, timeout: nil))
     for await event in cleanup.events {

@@ -102,7 +102,9 @@
       state.withLock { $0.customApplication }
     }
 
-    func openShell(for name: MachineName, in choice: TerminalChoice) async -> Result<Void, ShellLaunchError> {
+    func openShell(for name: MachineName, workdir: String?, in choice: TerminalChoice) async
+      -> Result<Void, ShellLaunchError>
+    {
       state.withLock { $0.openShell }
     }
   }

@@ -3,7 +3,7 @@ SCHEME := ColimaGUI
 DERIVED_DATA := build/DerivedData
 XCODEBUILD := xcodebuild -project $(PROJECT) -scheme $(SCHEME) -derivedDataPath $(DERIVED_DATA)
 
-.PHONY: build release test clean
+.PHONY: build release test format clean
 
 build:
 	$(XCODEBUILD) -configuration Debug build
@@ -14,6 +14,10 @@ release:
 
 test:
 	cd ColimaKit && swift test
+
+format:
+	xcrun swift format --in-place --recursive --configuration .swift-format \
+		ColimaGUI ColimaGUIAgent ColimaKit/Package.swift ColimaKit/Sources ColimaKit/Tests
 
 clean:
 	$(XCODEBUILD) -configuration Debug clean

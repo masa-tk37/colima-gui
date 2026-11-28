@@ -36,7 +36,8 @@ struct TerminalChoiceTests {
       displayName: custom.displayName
     )
     #expect(TerminalChoice.custom(custom) != TerminalChoice.custom(other))
-    #expect(TerminalChoice(storedData: try TerminalChoice.custom(other).storedData) == .custom(other))
+    #expect(
+      TerminalChoice(storedData: try TerminalChoice.custom(other).storedData) == .custom(other))
   }
 
   @Test func missingValueFallsBackToTerminal() {

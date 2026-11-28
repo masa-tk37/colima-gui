@@ -10,15 +10,18 @@ enum LimaListDecoder {
     var machines: [MachineInstance] = []
     var unownedKeys: Set<MachineKey> = []
 
-    for (index, rawLine) in output.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false)
-      .enumerated()
-    {
+    for (index, rawLine) in output.split(
+      separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false
+    )
+    .enumerated() {
       let line = trimmed(rawLine)
       if line.isEmpty { continue }
       let data = Data(line)
 
-      guard let head = try? decoder.decode(RowHead.self, from: data), let instanceName = head.name else {
-        ColimaLog.machine.warning("limactl list: line \(index + 1) has no readable name and was dropped")
+      guard let head = try? decoder.decode(RowHead.self, from: data), let instanceName = head.name
+      else {
+        ColimaLog.machine.warning(
+          "limactl list: line \(index + 1) has no readable name and was dropped")
         continue
       }
 
@@ -39,7 +42,8 @@ enum LimaListDecoder {
     } catch {
       let description = describe(error)
       ColimaLog.machine.error(
-        "limactl list: row \(name.instanceName, privacy: .public) is unreadable: \(description, privacy: .public)")
+        "limactl list: row \(name.instanceName, privacy: .public) is unreadable: \(description, privacy: .public)"
+      )
       return MachineInstance(
         name: name, runState: .broken(errors: [description]), cpus: 0, memoryBytes: 0, diskBytes: 0,
         mounts: [], templateID: head.marker)
@@ -110,7 +114,18 @@ private struct Row: Decodable {
       let writable: Bool?
     }
 
+    struct User: Decodable {
+      let home: String?
+    }
+
+    struct Network: Decodable {
+      let vzNAT: Bool?
+      let macAddress: String?
+    }
+
     let mounts: [Mount]?
+    let user: User?
+    let networks: [Network]?
   }
 
   let status: String
@@ -128,9 +143,15 @@ private struct Row: Decodable {
         errors: reasons.isEmpty ? ["Lima could not load lima.yaml for this instance"] : reasons)
     }
     return MachineInstance(
-      name: name, runState: runState, cpus: cpus ?? 0, memoryBytes: memory ?? 0, diskBytes: disk ?? 0,
-      mounts: (config.mounts ?? []).map { MachineMount(path: $0.location, writable: $0.writable ?? false, mountPoint: $0.mountPoint) },
-      templateID: marker)
+      name: name, runState: runState, cpus: cpus ?? 0, memoryBytes: memory ?? 0,
+      diskBytes: disk ?? 0,
+      mounts: (config.mounts ?? []).map {
+        MachineMount(path: $0.location, writable: $0.writable ?? false, mountPoint: $0.mountPoint)
+      },
+      templateID: marker, guestHome: config.user?.home,
+      vzNAT: config.networks?.first { $0.vzNAT == true }.map {
+        VZNATNetwork(macAddress: $0.macAddress)
+      })
   }
 
   private var runState: MachineRunState {

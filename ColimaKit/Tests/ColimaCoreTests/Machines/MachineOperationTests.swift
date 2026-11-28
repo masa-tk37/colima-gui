@@ -21,7 +21,8 @@ struct MachineOperationTests {
   }
 
   @Test func progressStartsWithoutACancelRequestAndRecordsOne() {
-    var progress = MachineOperationProgress(kind: .create, origin: .thisSession(startedAt: Date(timeIntervalSince1970: 1)))
+    var progress = MachineOperationProgress(
+      kind: .create, origin: .thisSession(startedAt: Date(timeIntervalSince1970: 1)))
     #expect(!progress.cancelRequested)
     progress.cancelRequested = true
     #expect(progress.cancelRequested)
@@ -45,22 +46,27 @@ struct MachineOperationTests {
 
   @Test func failureKeepsAShortOutputWhole() {
     let failure = MachineOperationFailure(
-      name: name("dev"), kind: .stop, cause: .launchFailed(reason: "no agent"), outputLines: ["a", "b"])
+      name: name("dev"), kind: .stop, cause: .launchFailed(reason: "no agent"),
+      outputLines: ["a", "b"])
     #expect(failure.outputTail == ["a", "b"])
   }
 
   @Test func failuresDifferInIdentityButCompareByContent() {
-    let first = MachineOperationFailure(name: name("dev"), kind: .delete, cause: .exited(code: 2), outputLines: ["x"])
-    let second = MachineOperationFailure(name: name("dev"), kind: .delete, cause: .exited(code: 2), outputLines: ["x"])
+    let first = MachineOperationFailure(
+      name: name("dev"), kind: .delete, cause: .exited(code: 2), outputLines: ["x"])
+    let second = MachineOperationFailure(
+      name: name("dev"), kind: .delete, cause: .exited(code: 2), outputLines: ["x"])
     #expect(first.id != second.id)
     #expect(first == second)
-    let other = MachineOperationFailure(name: name("dev"), kind: .delete, cause: .exited(code: 3), outputLines: ["x"])
+    let other = MachineOperationFailure(
+      name: name("dev"), kind: .delete, cause: .exited(code: 3), outputLines: ["x"])
     #expect(first != other)
   }
 
   @Test func noticesCarryTheMachineName() {
     #expect(MachineNotice.editSaved(name("dev")) != MachineNotice.createCancelled(name("dev")))
-    #expect(MachineNotice.createCancelled(name("dev")) == MachineNotice.createCancelled(name("dev")))
+    #expect(
+      MachineNotice.createCancelled(name("dev")) == MachineNotice.createCancelled(name("dev")))
   }
 }
 

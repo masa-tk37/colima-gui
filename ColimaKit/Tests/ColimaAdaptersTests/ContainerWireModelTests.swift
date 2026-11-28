@@ -22,7 +22,10 @@ private func decodeInspect(_ json: String) throws -> ContainerInspectWire {
       "cgprobe-log-tty", "cgprobe-log-notty", "cgprobe-fx-created", "cgprobe-fx-exited",
       "cgprobe-fx-running",
     ])
-  #expect(Set(summaries.map(\.imageID)) == ["sha256:a731f68fd7e3a3d084e5936b8213042fe4efc67d4ee89d6415f04d0e88036948"])
+  #expect(
+    Set(summaries.map(\.imageID)) == [
+      "sha256:a731f68fd7e3a3d084e5936b8213042fe4efc67d4ee89d6415f04d0e88036948"
+    ])
   #expect(
     summaries.map(\.state) == [
       .other(rawState: "exited"), .other(rawState: "exited"), .other(rawState: "created"),

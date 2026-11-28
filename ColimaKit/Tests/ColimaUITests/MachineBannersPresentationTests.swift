@@ -10,7 +10,8 @@ struct MachineBannersPresentationTests {
   private typealias Data = PreviewMachineData
 
   private func banners(
-    _ scenario: MachineControllerPreviews.Scenario, terminal: TerminalModelPreviews.Scenario = .available
+    _ scenario: MachineControllerPreviews.Scenario,
+    terminal: TerminalModelPreviews.Scenario = .available
   ) async -> MachineBannersPresentation {
     let controller = await MachineControllerPreviews.make(scenario).controller
     let model = await TerminalModelPreviews.make(terminal).model
@@ -40,7 +41,8 @@ struct MachineBannersPresentationTests {
   }
 
   @Test(arguments: [
-    MachineControllerPreviews.Scenario.mixed, .creating, .createCancelRequested, .earlierSession, .pendingDeleteRunning,
+    MachineControllerPreviews.Scenario.mixed, .creating, .createCancelRequested, .earlierSession,
+    .pendingDeleteRunning,
   ])
   func otherScenariosShowNoBanner(scenario: MachineControllerPreviews.Scenario) async {
     let shown = await banners(scenario)
@@ -51,7 +53,8 @@ struct MachineBannersPresentationTests {
   // MARK: Shell failures
 
   @Test func aMissingTerminalOffersTheSettings() async throws {
-    let banner = try #require(await banners(.mixed, terminal: .shellApplicationNotFound).shellFailure)
+    let banner = try #require(
+      await banners(.mixed, terminal: .shellApplicationNotFound).shellFailure)
     #expect(banner.offersSettings)
     #expect(banner.detail == nil)
     #expect(banner.title.contains(Data.running.rawValue))
@@ -105,9 +108,12 @@ struct MachineBannersPresentationTests {
     let model = await TerminalModelPreviews.make(.available).model
     scene.cli.configure { $0.runs = [.exits(code: 1, lines: Data.createFailureOutput)] }
     let templates = (try? await scene.cli.listTemplates()) ?? []
-    let input = MachineFormInput(name: "later", templateID: "ubuntu", cpus: "2", memoryGiB: "4", diskGiB: "50")
+    let input = MachineFormInput(
+      name: "later", templateID: "ubuntu", cpus: "2", memoryGiB: "4", diskGiB: "50")
     _ = await scene.controller.create(input, templates: templates)
-    await PreviewSettle.until("the second create failure was kept") { scene.controller.failures.count == 2 }
+    await PreviewSettle.until("the second create failure was kept") {
+      scene.controller.failures.count == 2
+    }
 
     let shown = MachineBannersPresentation(controller: scene.controller, terminal: model)
     #expect(shown.createFailure?.failure.name.rawValue == "later")
@@ -123,23 +129,28 @@ struct MachineBannersPresentationTests {
   @Test func aFailedCreateWhoseMachineIsListedShowsNoBanner() async throws {
     let scene = await MachineControllerPreviews.make(.createFailed)
     let model = await TerminalModelPreviews.make(.available).model
-    let listed = Data.listing(Data.mixedListing.machines + [Data.instance(Data.creating, runState: .stopped)])
+    let listed = Data.listing(
+      Data.mixedListing.machines + [Data.instance(Data.creating, runState: .stopped)])
     scene.cli.configure { $0.listing = .success(listed) }
     await scene.controller.refreshNow()
-    #expect(MachineBannersPresentation(controller: scene.controller, terminal: model).createFailure == nil)
+    #expect(
+      MachineBannersPresentation(controller: scene.controller, terminal: model).createFailure == nil
+    )
   }
 
   @Test func dismissingACreateFailureRemovesTheBanner() async {
     let controller = await MachineControllerPreviews.make(.createFailed).controller
     let model = await TerminalModelPreviews.make(.available).model
     controller.dismissFailure(for: Data.creating)
-    #expect(MachineBannersPresentation(controller: controller, terminal: model).createFailure == nil)
+    #expect(
+      MachineBannersPresentation(controller: controller, terminal: model).createFailure == nil)
   }
 
   // MARK: Confirmations
 
   @Test func theDeleteConfirmationForARunningMachineSaysItIsForceStopped() async throws {
-    let request = try #require(await MachineControllerPreviews.make(.pendingDeleteRunning).controller.pendingConfirmation)
+    let request = try #require(
+      await MachineControllerPreviews.make(.pendingDeleteRunning).controller.pendingConfirmation)
     #expect(request.isShown(on: .window))
     #expect(request.confirmRole == .destructive)
     #expect(request.message.contains("force-stopped"))
@@ -147,14 +158,16 @@ struct MachineBannersPresentationTests {
   }
 
   @Test func theDeleteConfirmationForAStoppedMachineOnlySaysTheDataIsLost() async throws {
-    let request = try #require(await MachineControllerPreviews.make(.pendingDeleteStopped).controller.pendingConfirmation)
+    let request = try #require(
+      await MachineControllerPreviews.make(.pendingDeleteStopped).controller.pendingConfirmation)
     #expect(request.confirmRole == .destructive)
     #expect(request.message.contains("lost"))
     #expect(!request.message.contains("force-stopped"))
   }
 
   @Test func theMemoryWarningShowsTheFiguresAndIsNotDestructive() async throws {
-    let request = try #require(await MachineControllerPreviews.make(.pendingMemoryWarning).controller.pendingConfirmation)
+    let request = try #require(
+      await MachineControllerPreviews.make(.pendingMemoryWarning).controller.pendingConfirmation)
     #expect(request.isShown(on: .window))
     #expect(request.confirmRole == .standard)
     #expect(request.message.contains("8 GiB"))

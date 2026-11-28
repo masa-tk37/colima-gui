@@ -7,12 +7,16 @@ struct MachineNameTests {
   private let limaHome = 21
 
   private func parsed(_ text: String, limaHome: Int = 21) -> MachineName? {
-    guard case .success(let name) = MachineName.parse(text, limaHomeUTF8Count: limaHome) else { return nil }
+    guard case .success(let name) = MachineName.parse(text, limaHomeUTF8Count: limaHome) else {
+      return nil
+    }
     return name
   }
 
   private func problem(_ text: String, limaHome: Int = 21) -> MachineNameProblem? {
-    guard case .failure(let problem) = MachineName.parse(text, limaHomeUTF8Count: limaHome) else { return nil }
+    guard case .failure(let problem) = MachineName.parse(text, limaHomeUTF8Count: limaHome) else {
+      return nil
+    }
     return problem
   }
 
@@ -34,7 +38,8 @@ struct MachineNameTests {
   }
 
   @Test(arguments: [
-    " ", " dev", "dev ", "de v", "-dev", "dev-", ".dev", "dev.", "a--b", "a..b", "a.-b", "a_", "dev/x",
+    " ", " dev", "dev ", "de v", "-dev", "dev-", ".dev", "dev.", "a--b", "a..b", "a.-b", "a_",
+    "dev/x",
     "dev:1", "日本語", "dév", "a\nb", "dev.yml", "dev.yaml", "x.yml", "..",
   ])
   func rejectsCharactersOutsideTheRule(text: String) {
@@ -70,7 +75,9 @@ struct MachineNameTests {
     #expect(name.instanceName == "cg-Dev")
   }
 
-  @Test(arguments: ["dev", "default", "colima", "CG-dev", "Cg-dev", "cg_dev", "cg", "cg-", "xcg-dev", ""])
+  @Test(arguments: [
+    "dev", "default", "colima", "CG-dev", "Cg-dev", "cg_dev", "cg", "cg-", "xcg-dev", "",
+  ])
   func instanceNameInitializerRejectsNamesWithoutTheExactPrefix(text: String) {
     #expect(MachineName(instanceName: text) == nil)
   }

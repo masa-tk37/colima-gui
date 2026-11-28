@@ -8,14 +8,23 @@ enum ShellCommandScript {
     "'" + value.replacingOccurrences(of: "'", with: #"'\''"#) + "'"
   }
 
+  /// `limactl shell` takes every argument after the instance name as the guest command, so `--workdir` comes first.
+  static func shellCommand(limactlPath: String, instanceName: String, workdir: String?) -> String {
+    let workdirFlag = workdir.map { [quote("--workdir=" + $0)] } ?? []
+    return ([quote(limactlPath), "shell", "--start=false"] + workdirFlag + [quote(instanceName)])
+      .joined(separator: " ")
+  }
+
   /// Terminal.app runs the file by its path, so `$0` is the file itself and the script removes itself on start.
-  static func body(limactlPath: String, limaHome: String, instanceName: String) -> String {
+  static func body(limactlPath: String, limaHome: String, instanceName: String, workdir: String?)
+    -> String
+  {
     """
     #!/bin/sh
     rm -f -- "$0"
     export PATH=\(quote(ChildEnvironment.path))
     export LIMA_HOME=\(quote(limaHome))
-    exec \(quote(limactlPath)) shell --start=false \(quote(instanceName))
+    exec \(shellCommand(limactlPath: limactlPath, instanceName: instanceName, workdir: workdir))
 
     """
   }
@@ -53,8 +62,10 @@ enum ShellCommandScript {
     let files =
       (try? FileManager.default.contentsOfDirectory(
         at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-    for file in files where file.lastPathComponent.hasPrefix("shell-") && file.pathExtension == "command" {
-      let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    for file in files
+    where file.lastPathComponent.hasPrefix("shell-") && file.pathExtension == "command" {
+      let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?
+        .contentModificationDate
       if let modified, now.timeIntervalSince(modified) > staleAfter {
         try? FileManager.default.removeItem(at: file)
       }

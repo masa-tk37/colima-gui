@@ -61,17 +61,14 @@ private struct MachineEditForm: View {
   @Environment(\.dismiss) private var dismiss
   @Binding var form: MachineEditFormPresentation
   @State private var choosingFolders = false
-  @FocusState private var focusedField: MachineField?
 
   var body: some View {
     VStack(spacing: 0) {
       Form {
         Section {
-          numberField(LocalizedStringResource("CPU", bundle: #bundle), text: $form.input.cpus, field: .cpu, unit: nil)
-          numberField(
-            LocalizedStringResource("Memory", bundle: #bundle), text: $form.input.memoryGiB, field: .memory, unit: "GiB")
-          numberField(
-            LocalizedStringResource("Disk", bundle: #bundle), text: $form.input.diskGiB, field: .disk, unit: "GiB")
+          MachineResourceSliders(
+            cpus: $form.input.cpus, memoryGiB: $form.input.memoryGiB, diskGiB: $form.input.diskGiB,
+            host: controller.host, diskFloorGiB: form.diskFloorGiB, errors: form.errors(for:))
         } header: {
           HStack(spacing: 6) {
             Text("Edit machine", bundle: #bundle)
@@ -94,28 +91,35 @@ private struct MachineEditForm: View {
         } header: {
           Text("Shared folders", bundle: #bundle)
         }
+        if form.offersReachableNetwork {
+          Section {
+            Toggle(isOn: $form.input.addReachableNetwork) {
+              Text("Give the machine an IP address the Mac can reach", bundle: #bundle)
+            }
+          } header: {
+            Text("IP address", bundle: #bundle)
+          } footer: {
+            Text(
+              "The address appears in the list once the machine starts. This can't be undone here.",
+              bundle: #bundle)
+          }
+        }
       }
       .formStyle(.grouped)
       Divider()
       buttons
     }
     .frame(width: 480)
-    .defaultFocus($focusedField, .cpu)
     .onSubmit(save)
-    .fileImporter(isPresented: $choosingFolders, allowedContentTypes: [.folder], allowsMultipleSelection: true) { result in
+    .fileImporter(
+      isPresented: $choosingFolders, allowedContentTypes: [.folder], allowsMultipleSelection: true
+    ) { result in
       guard case .success(let urls) = result else { return }
       form.addMounts(folders: urls)
     }
   }
 
   // MARK: Fields
-
-  private func numberField(
-    _ title: LocalizedStringResource, text: Binding<String>, field: MachineField, unit: String?
-  ) -> some View {
-    MachineNumberField(
-      title: title, text: text, field: field, unit: unit, errors: form.errors(for: field), focus: $focusedField)
-  }
 
   @ViewBuilder
   private var mountRows: some View {
@@ -193,7 +197,8 @@ private struct MachineEditForm: View {
         controller.requestStart(name)
         await PreviewSettle.until("the start holds the machine") { !controller.canEdit(name) }
       }
-      guard let instance = controller.machines?.first(where: { $0.name == name }), var form = attempt(on: instance)
+      guard let instance = controller.machines?.first(where: { $0.name == name }),
+        var form = attempt(on: instance)
       else { return (controller, name, nil) }
       form.apply(controller.saveEdit(name, form.input), submitted: form.input)
       return (controller, name, form)

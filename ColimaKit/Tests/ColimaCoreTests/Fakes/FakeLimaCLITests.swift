@@ -51,8 +51,12 @@ private func instance(_ name: MachineName) -> MachineInstance {
   #expect(cli.limaHomeUTF8Count == 30)
   #expect(await cli.preflight() == missing)
   #expect(try await cli.listInstances() == listing)
-  await #expect(throws: LimaCLIError.nonZeroExit(code: 1, output: ["boom"])) { try await cli.listInstances() }
-  await #expect(throws: LimaCLIError.nonZeroExit(code: 1, output: ["boom"])) { try await cli.listInstances() }
+  await #expect(throws: LimaCLIError.nonZeroExit(code: 1, output: ["boom"])) {
+    try await cli.listInstances()
+  }
+  await #expect(throws: LimaCLIError.nonZeroExit(code: 1, output: ["boom"])) {
+    try await cli.listInstances()
+  }
   #expect(try await cli.listTemplates() == [template])
   await #expect(throws: LimaCLIError.limactlMissing) { try await cli.listTemplates() }
 }

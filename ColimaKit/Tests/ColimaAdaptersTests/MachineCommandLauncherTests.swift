@@ -12,7 +12,10 @@ private struct FakeLima {
   var instanceDirectory: String { home + "/.lima/cg-dev" }
   var callsPath: String { root.appendingPathComponent("calls.log").path }
 
-  init(create: String, delete: String = "echo deleted; rm -rf \"$LIMA_HOME/cg-dev\"", other: String = "exit 0") throws {
+  init(
+    create: String, delete: String = "echo deleted; rm -rf \"$LIMA_HOME/cg-dev\"",
+    other: String = "exit 0"
+  ) throws {
     let root = FileManager.default.temporaryDirectory
       .appendingPathComponent("MachineCommandLauncherTests-\(UUID().uuidString)", isDirectory: true)
     let bin = root.appendingPathComponent("bin")
@@ -43,7 +46,8 @@ private struct FakeLima {
   }
 
   func launcher() -> LocalMachineCommandLauncher {
-    LocalMachineCommandLauncher(invocation: invocation, runner: ProcessRunner(killGrace: .seconds(5)))
+    LocalMachineCommandLauncher(
+      invocation: invocation, runner: ProcessRunner(killGrace: .seconds(5)))
   }
 
   func calls() -> [String] {
@@ -56,7 +60,8 @@ private struct FakeLima {
   }
 
   func makeInstanceDirectory() throws {
-    try FileManager.default.createDirectory(atPath: instanceDirectory, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(
+      atPath: instanceDirectory, withIntermediateDirectories: true)
   }
 
   func exists(_ marker: String) -> Bool {
@@ -110,7 +115,8 @@ struct MachineCommandLauncherTests {
     let lima = try FakeLima(create: "exit 0", other: "echo \"$LIMA_HOME\"; pwd -P")
     defer { lima.remove() }
 
-    let events = await collectEvents(await lima.launcher().run(try decode(#"{"kind":"stop","name":"dev"}"#)))
+    let events = await collectEvents(
+      await lima.launcher().run(try decode(#"{"kind":"stop","name":"dev"}"#)))
 
     let real = { (path: String) in URL(fileURLWithPath: path).resolvingSymlinksInPath().path }
     #expect(lines(events).first == lima.invocation.limaHome)
@@ -186,7 +192,8 @@ struct MachineCommandLauncherTests {
     let lima = try FakeLima(create: "exit 0", other: "mkdir -p \"$LIMA_HOME/cg-dev\"; exit 1")
     defer { lima.remove() }
 
-    let events = await collectEvents(await lima.launcher().run(try decode(#"{"kind":"start","name":"dev"}"#)))
+    let events = await collectEvents(
+      await lima.launcher().run(try decode(#"{"kind":"start","name":"dev"}"#)))
 
     #expect(exitCode(events) == 1)
     #expect(lima.directoryExists())
@@ -194,7 +201,8 @@ struct MachineCommandLauncherTests {
   }
 
   @Test func terminatingARunningCreateCleansUpAndExitsNonZero() async throws {
-    let lima = try FakeLima(create: "mkdir -p \"$LIMA_HOME/cg-dev\"; : > \"$LIMA_HOME/../../ready\"; exec sleep 60")
+    let lima = try FakeLima(
+      create: "mkdir -p \"$LIMA_HOME/cg-dev\"; : > \"$LIMA_HOME/../../ready\"; exec sleep 60")
     defer { lima.remove() }
 
     let run = await lima.launcher().run(try decode(createCommand))
@@ -211,7 +219,8 @@ struct MachineCommandLauncherTests {
   @Test func terminateIsRefusedDuringTheCleanupAndTheCleanupFinishes() async throws {
     let lima = try FakeLima(
       create: "mkdir -p \"$LIMA_HOME/cg-dev\"; exit 7",
-      delete: ": > \"$LIMA_HOME/../../deleting\"; sleep 1; rm -rf \"$LIMA_HOME/cg-dev\"; echo deleted")
+      delete:
+        ": > \"$LIMA_HOME/../../deleting\"; sleep 1; rm -rf \"$LIMA_HOME/cg-dev\"; echo deleted")
     defer { lima.remove() }
 
     let run = await lima.launcher().run(try decode(createCommand))

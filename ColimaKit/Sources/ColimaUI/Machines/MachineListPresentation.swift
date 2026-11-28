@@ -33,7 +33,9 @@ struct MachineListPresentation: Equatable {
       rows: controller.rows())
   }
 
-  init(toolchain: LimaToolchain?, listing: LimaListing?, listError: LimaCLIError?, rows: [MachineRow]) {
+  init(
+    toolchain: LimaToolchain?, listing: LimaListing?, listError: LimaCLIError?, rows: [MachineRow]
+  ) {
     self.rows = rows
     if case .found? = toolchain { canCreate = true } else { canCreate = false }
     if case .missing(let searched)? = toolchain {
@@ -54,7 +56,10 @@ struct MachineListPresentation: Equatable {
   private static func readFailure(of error: LimaCLIError) -> ReadFailure? {
     switch error {
     case .limactlMissing:
-      ReadFailure(summary: String(localized: "limactl was not found. Install Lima, then try again.", bundle: #bundle), output: [])
+      ReadFailure(
+        summary: String(
+          localized: "limactl was not found. Install Lima, then try again.", bundle: #bundle),
+        output: [])
     case .launchFailed(let reason):
       ReadFailure(summary: nil, output: [reason])
     case .nonZeroExit(let code, let output):
@@ -71,7 +76,9 @@ struct MachineListPresentation: Equatable {
     return rows.first { $0.id == selection }
   }
 
-  static func selection(_ selection: MachineKey?, afterRows old: [MachineRow], become new: [MachineRow]) -> MachineKey? {
+  static func selection(
+    _ selection: MachineKey?, afterRows old: [MachineRow], become new: [MachineRow]
+  ) -> MachineKey? {
     let known = Set(old.map(\.id))
     if let created = new.first(where: { $0.display == .creating && !known.contains($0.id) }) {
       return created.id
@@ -143,6 +150,7 @@ struct MachineRowCells: Equatable {
   let name: String
   let state: MachineStatePresentation
   let distribution: String
+  let ipAddress: String
   let cpu: String
   let memory: String
   let disk: String
@@ -151,6 +159,7 @@ struct MachineRowCells: Equatable {
     name = row.name.rawValue
     state = MachineStatePresentation(row.display)
     distribution = row.distribution ?? Self.placeholder
+    ipAddress = row.ipAddress ?? Self.placeholder
     let instance = row.instance
     cpu = instance.map { $0.cpus > 0 ? String($0.cpus) : Self.placeholder } ?? Self.placeholder
     memory = Self.gibibytes(instance?.memoryBytes ?? 0)
@@ -159,7 +168,8 @@ struct MachineRowCells: Equatable {
 
   static func gibibytes(_ bytes: Int64) -> String {
     guard bytes > 0 else { return placeholder }
-    let value = (Double(bytes) / Double(1 << 30)).formatted(.number.precision(.fractionLength(0...1)))
+    let value = (Double(bytes) / Double(1 << 30)).formatted(
+      .number.precision(.fractionLength(0...1)))
     return "\(value) GiB"
   }
 }

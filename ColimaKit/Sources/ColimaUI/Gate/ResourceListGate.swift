@@ -22,11 +22,13 @@ struct ResourceListGate<Rows: Sendable, Content: View>: View {
     {
       DockerGateView(controller: controller, engineError: snapshot.error, retry: retry)
     } else if let error = snapshot.error {
+      let reason = error.displayMessage
       ContentUnavailableView {
         Label(failureTitle, systemImage: "exclamationmark.triangle")
       } description: {
-        Text(verbatim: error.displayMessage).textSelection(.enabled)
+        Text(verbatim: reason).lineLimit(2)
       } actions: {
+        ErrorDetailsButton(reason: reason)
         Button(LocalizedStringResource("Retry", bundle: #bundle)) { Task { await retry() } }
       }
     } else {
@@ -45,15 +47,20 @@ struct ListErrorBanner: View {
       error.isConnectionFailure
       ? EngineGuidance(observation: controller.observation).message
       : error.displayMessage
-    Label {
-      VStack(alignment: .leading, spacing: 2) {
-        Text(verbatim: text).textSelection(.enabled)
-        Text("Showing the last list that loaded.", bundle: #bundle).foregroundStyle(.secondary)
+    HStack(alignment: .firstTextBaseline) {
+      Label {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: text).lineLimit(2)
+          Text("Showing the last list that loaded.", bundle: #bundle).foregroundStyle(.secondary)
+        }
+      } icon: {
+        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
       }
-    } icon: {
-      Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+      Spacer(minLength: 8)
+      ErrorDetailsButton(reason: text)
     }
     .font(.callout)
+    .multilineTextAlignment(.leading)
     .padding(.horizontal, 12)
     .padding(.vertical, 8)
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -56,7 +56,9 @@ public enum ConfirmationOutcome: Sendable, Equatable {
 
   static var anotherDeletionInProgress: ConfirmationOutcome {
     .rejectedBusy(
-      reason: String(localized: "Another deletion is in progress, so the deletion was not performed.", bundle: #bundle))
+      reason: String(
+        localized: "Another deletion is in progress, so the deletion was not performed.",
+        bundle: #bundle))
   }
 
   static func containerBusy(_ action: RejectedAction) -> ConfirmationOutcome {
@@ -64,12 +66,14 @@ public enum ConfirmationOutcome: Sendable, Equatable {
     case .delete:
       .rejectedBusy(
         reason: String(
-          localized: "This container is running another operation, so the deletion was not performed.",
+          localized:
+            "This container is running another operation, so the deletion was not performed.",
           bundle: #bundle))
     case .disconnect:
       .rejectedBusy(
         reason: String(
-          localized: "This container is running another operation, so the disconnection was not performed.",
+          localized:
+            "This container is running another operation, so the disconnection was not performed.",
           bundle: #bundle))
     }
   }

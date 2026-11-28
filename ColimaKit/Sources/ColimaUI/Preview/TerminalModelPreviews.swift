@@ -20,7 +20,8 @@
 
     static func make(_ scenario: Scenario) async -> TerminalModelScene {
       let launcher = PreviewTerminalLauncher()
-      let model = TerminalModel(launcher: launcher, defaults: UserDefaults(suiteName: "preview.\(UUID().uuidString)")!)
+      let model = TerminalModel(
+        launcher: launcher, defaults: UserDefaults(suiteName: "preview.\(UUID().uuidString)")!)
 
       switch scenario {
       case .available:
@@ -36,7 +37,7 @@
       }
       await model.refreshAvailability()
       if scenario != .available, scenario != .terminalNotFound {
-        await model.openShell(for: PreviewMachineData.running)
+        await model.openShell(for: PreviewMachineData.running, workdir: nil)
       }
       return TerminalModelScene(model: model, launcher: launcher)
     }

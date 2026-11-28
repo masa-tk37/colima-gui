@@ -11,7 +11,8 @@ private func instance(
   _ name: String, _ runState: MachineRunState = .running, templateID: String? = "ubuntu"
 ) -> MachineInstance {
   MachineInstance(
-    name: machineName(name), runState: runState, cpus: 2, memoryBytes: 4 << 30, diskBytes: 100 << 30,
+    name: machineName(name), runState: runState, cpus: 2, memoryBytes: 4 << 30,
+    diskBytes: 100 << 30,
     mounts: [], templateID: templateID)
 }
 
@@ -307,7 +308,9 @@ struct MachineControllerTests {
     let slow = listing(instance("slow"))
     let fast = listing(instance("fast"))
     // The first entry is consumed by the read below that also detects limactl.
-    harness.cli.configure { $0.listInstances = [.success(initial), .success(slow), .success(fast)] }
+    harness.cli.configure {
+      $0.listInstances = [.success(initial), .success(slow), .success(fast)]
+    }
     await harness.controller.refreshNow()
     let gate = ArrivalGate()
     harness.cli.configure { $0.beforeListInstancesReturns = gate.pass }
@@ -520,7 +523,9 @@ struct MachineControllerTests {
 
   @Test func availableTemplatesReturnsTheTemplatesLimaOffers() async throws {
     let harness = Harness()
-    let templates = [try #require(MachineTemplate(id: "ubuntu")), try #require(MachineTemplate(id: "debian-13"))]
+    let templates = [
+      try #require(MachineTemplate(id: "ubuntu")), try #require(MachineTemplate(id: "debian-13")),
+    ]
     harness.cli.configure { $0.listTemplates = [.success(templates)] }
 
     let result = await harness.controller.availableTemplates()

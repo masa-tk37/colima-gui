@@ -66,7 +66,8 @@ struct PruneStatusStrip<Outcome: View>: View {
     } else if let requestError {
       strip {
         Label {
-          Text("Couldn't load the items to delete: \(requestError)", bundle: #bundle).textSelection(.enabled)
+          Text("Couldn't load the items to delete: \(requestError)", bundle: #bundle).textSelection(
+            .enabled)
         } icon: {
           Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         }

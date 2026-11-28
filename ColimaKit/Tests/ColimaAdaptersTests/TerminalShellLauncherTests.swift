@@ -137,7 +137,8 @@ struct ShellCommandScriptTests {
     let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(
       "scripts-\(UUID().uuidString)", isDirectory: true)
     defer { try? FileManager.default.removeItem(at: temporary) }
-    let directory = temporary.appendingPathComponent(ShellCommandScript.directoryName, isDirectory: true)
+    let directory = temporary.appendingPathComponent(
+      ShellCommandScript.directoryName, isDirectory: true)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let stale = directory.appendingPathComponent("shell-stale.command")
     let recent = directory.appendingPathComponent("shell-recent.command")
@@ -145,11 +146,13 @@ struct ShellCommandScriptTests {
     for file in [stale, recent, unrelated] { try Data("x".utf8).write(to: file) }
     let now = Date()
     try FileManager.default.setAttributes(
-      [.modificationDate: now.addingTimeInterval(-ShellCommandScript.staleAfter - 60)], ofItemAtPath: stale.path)
+      [.modificationDate: now.addingTimeInterval(-ShellCommandScript.staleAfter - 60)],
+      ofItemAtPath: stale.path)
     try FileManager.default.setAttributes(
       [.modificationDate: now.addingTimeInterval(-60)], ofItemAtPath: recent.path)
     try FileManager.default.setAttributes(
-      [.modificationDate: now.addingTimeInterval(-ShellCommandScript.staleAfter - 60)], ofItemAtPath: unrelated.path)
+      [.modificationDate: now.addingTimeInterval(-ShellCommandScript.staleAfter - 60)],
+      ofItemAtPath: unrelated.path)
 
     let written = try ShellCommandScript.write("#!/bin/sh\n", in: temporary, now: now)
 
@@ -161,7 +164,8 @@ struct ShellCommandScriptTests {
 
   @Test func bodyHasTheDesignedShape() {
     let body = ShellCommandScript.body(
-      limactlPath: "/opt/homebrew/bin/limactl", limaHome: "/Users/a/.lima", instanceName: "cg-dev")
+      limactlPath: "/opt/homebrew/bin/limactl", limaHome: "/Users/a/.lima", instanceName: "cg-dev",
+      workdir: "/home/a.guest")
 
     #expect(
       body == """
@@ -169,9 +173,15 @@ struct ShellCommandScriptTests {
         rm -f -- "$0"
         export PATH='\(ChildEnvironment.path)'
         export LIMA_HOME='/Users/a/.lima'
-        exec '/opt/homebrew/bin/limactl' shell --start=false 'cg-dev'
+        exec '/opt/homebrew/bin/limactl' shell --start=false '--workdir=/home/a.guest' 'cg-dev'
 
         """)
+  }
+
+  @Test func withoutAWorkdirLimaChoosesTheDirectory() {
+    #expect(
+      ShellCommandScript.shellCommand(limactlPath: "/l", instanceName: "cg-dev", workdir: nil)
+        == "'/l' shell --start=false 'cg-dev'")
   }
 }
 
@@ -182,7 +192,7 @@ struct TerminalShellLauncherScriptTests {
     defer { harness.bin.remove() }
     try harness.installOpen()
 
-    let result = await harness.launcher().openShell(for: try machine(), in: .terminal)
+    let result = await harness.launcher().openShell(for: try machine(), workdir: nil, in: .terminal)
 
     #expect(result.isSuccess)
     let arguments = try harness.recordedArguments("open")
@@ -201,7 +211,7 @@ struct TerminalShellLauncherScriptTests {
     defer { harness.bin.remove() }
     try harness.installOpen()
 
-    _ = await harness.launcher().openShell(for: try machine(), in: .terminal)
+    _ = await harness.launcher().openShell(for: try machine(), workdir: nil, in: .terminal)
 
     #expect(
       try harness.recorded("open.mode").trimmingCharacters(in: .whitespacesAndNewlines) == "700")
@@ -214,7 +224,7 @@ struct TerminalShellLauncherScriptTests {
     let app = try harness.makeAppDirectory(named: "iTerm.app")
 
     let result = await harness.launcher().openShell(
-      for: try machine(), in: .custom(customApp(path: app)))
+      for: try machine(), workdir: nil, in: .custom(customApp(path: app)))
 
     #expect(result.isSuccess)
     let arguments = try harness.recordedArguments("open")
@@ -228,7 +238,7 @@ struct TerminalShellLauncherScriptTests {
     try harness.installOpen()
     try harness.installLimactl()
 
-    _ = await harness.launcher().openShell(for: try machine("dev"), in: .terminal)
+    _ = await harness.launcher().openShell(for: try machine("dev"), workdir: nil, in: .terminal)
 
     let copy = harness.bin.path("open.copy")
     let body = try harness.recorded("open.copy")
@@ -255,7 +265,7 @@ struct TerminalShellLauncherScriptTests {
     defer { harness.bin.remove() }
     try harness.installOpen(exitCode: 1, stderr: "Unable to find application named 'X'")
 
-    let result = await harness.launcher().openShell(for: try machine(), in: .terminal)
+    let result = await harness.launcher().openShell(for: try machine(), workdir: nil, in: .terminal)
 
     #expect(result.failure == .failed(detail: "Unable to find application named 'X'"))
     #expect(harness.scriptFiles.isEmpty)
@@ -266,7 +276,7 @@ struct TerminalShellLauncherScriptTests {
     defer { harness.bin.remove() }
     try harness.installOpen(exitCode: 3)
 
-    let result = await harness.launcher().openShell(for: try machine(), in: .terminal)
+    let result = await harness.launcher().openShell(for: try machine(), workdir: nil, in: .terminal)
 
     guard case .failed(let detail) = result.failure else {
       Issue.record("expected .failed, got \(String(describing: result.failure))")
@@ -279,7 +289,7 @@ struct TerminalShellLauncherScriptTests {
     let harness = try Harness()
     defer { harness.bin.remove() }
 
-    let result = await harness.launcher().openShell(for: try machine(), in: .terminal)
+    let result = await harness.launcher().openShell(for: try machine(), workdir: nil, in: .terminal)
 
     guard case .failed(let detail) = result.failure else {
       Issue.record("expected .failed, got \(String(describing: result.failure))")
@@ -294,7 +304,7 @@ struct TerminalShellLauncherScriptTests {
     defer { harness.bin.remove() }
     try harness.installOpen()
 
-    let result = await harness.launcher().openShell(for: try machine(), in: .terminal)
+    let result = await harness.launcher().openShell(for: try machine(), workdir: nil, in: .terminal)
 
     #expect(result.failure == .applicationNotFound)
     #expect(!harness.didRun("open"))
@@ -307,7 +317,7 @@ struct TerminalShellLauncherScriptTests {
     try harness.installOpen()
 
     let result = await harness.launcher().openShell(
-      for: try machine(), in: .custom(customApp(path: harness.bin.path("Gone.app"))))
+      for: try machine(), workdir: nil, in: .custom(customApp(path: harness.bin.path("Gone.app"))))
 
     #expect(result.failure == .applicationNotFound)
     #expect(!harness.didRun("open"))
@@ -317,20 +327,46 @@ struct TerminalShellLauncherScriptTests {
 
 @Suite("TerminalShellLauncher: Ghostty")
 struct TerminalShellLauncherGhosttyTests {
+  @Test func ghosttyCommandReachesLimactlIntactWithTheWorkdirBeforeTheInstance() throws {
+    let harness = try Harness()
+    defer { harness.bin.remove() }
+    try harness.installLimactl()
+    let workdir = "/home/it's a \"dir\""
+    let command = TerminalShellLauncher.ghosttyCommand(
+      limactlPath: harness.homebrew + "/limactl", instanceName: "cg-dev", workdir: workdir)
+
+    #expect(command.hasPrefix("/usr/bin/env "))
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/bin/bash")
+    process.arguments = ["--noprofile", "--norc", "-c", "exec -l " + command]
+    process.environment = ["LIMA_HOME": harness.home + "/.lima"]
+    try process.run()
+    process.waitUntilExit()
+
+    #expect(process.terminationStatus == 0)
+    #expect(
+      try harness.recordedArguments("limactl", in: harness.homebrew) == [
+        "shell", "--start=false", "--workdir=" + workdir, "cg-dev",
+      ])
+  }
+
   @Test func ghosttyGetsAnAppleScriptWithTheValuesAsArguments() async throws {
     let harness = try Harness()
     defer { harness.bin.remove() }
     try harness.installOsascript()
 
-    let result = await harness.launcher().openShell(for: try machine("dev"), in: .ghostty)
+    let result = await harness.launcher().openShell(
+      for: try machine("dev"), workdir: nil, in: .ghostty)
 
     #expect(result.isSuccess)
     let arguments = try harness.recordedArguments("osascript")
     #expect(
-      Array(arguments.suffix(3)) == [
-        "cg-dev", harness.home + "/.lima", harness.homebrew + "/limactl",
+      Array(arguments.suffix(2)) == [
+        harness.home + "/.lima",
+        TerminalShellLauncher.ghosttyCommand(
+          limactlPath: harness.homebrew + "/limactl", instanceName: "cg-dev", workdir: nil),
       ])
-    let flags = arguments.dropLast(3)
+    let flags = arguments.dropLast(2)
     #expect(!flags.isEmpty)
     #expect(flags.enumerated().allSatisfy { $0.offset % 2 == 0 ? $0.element == "-e" : true })
     let script = stride(from: 1, to: flags.count, by: 2).map { flags[flags.startIndex + $0] }
@@ -352,7 +388,7 @@ struct TerminalShellLauncherGhosttyTests {
       exitCode: 1,
       stderr: "execution error: Not authorized to send Apple events to Ghostty. (-1743)")
 
-    let result = await harness.launcher().openShell(for: try machine(), in: .ghostty)
+    let result = await harness.launcher().openShell(for: try machine(), workdir: nil, in: .ghostty)
 
     #expect(result.failure == .automationDenied)
   }
@@ -363,7 +399,7 @@ struct TerminalShellLauncherGhosttyTests {
     try harness.installOsascript(
       exitCode: 1, stderr: "syntax error: Expected end of line (-2741)\n")
 
-    let result = await harness.launcher().openShell(for: try machine(), in: .ghostty)
+    let result = await harness.launcher().openShell(for: try machine(), workdir: nil, in: .ghostty)
 
     #expect(result.failure == .failed(detail: "syntax error: Expected end of line (-2741)"))
   }
@@ -373,7 +409,7 @@ struct TerminalShellLauncherGhosttyTests {
     defer { harness.bin.remove() }
     try harness.installOsascript()
 
-    let result = await harness.launcher().openShell(for: try machine(), in: .ghostty)
+    let result = await harness.launcher().openShell(for: try machine(), workdir: nil, in: .ghostty)
 
     #expect(result.failure == .applicationNotFound)
     #expect(!harness.didRun("osascript"))

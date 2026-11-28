@@ -8,7 +8,8 @@ private func machineName(_ text: String) -> MachineName {
 }
 
 private func instance(
-  _ name: String, _ runState: MachineRunState = .running, memoryGiB: Int64 = 4, extraBytes: Int64 = 0
+  _ name: String, _ runState: MachineRunState = .running, memoryGiB: Int64 = 4,
+  extraBytes: Int64 = 0
 ) -> MachineInstance {
   MachineInstance(
     name: machineName(name), runState: runState, cpus: 2, memoryBytes: memoryGiB << 30 + extraBytes,
@@ -70,11 +71,16 @@ private struct Harness {
   }
 
   var pendingWarning: MemoryWarning? {
-    if case .startMachine(_, let warning)? = controller.pendingConfirmation?.intent { warning } else { nil }
+    if case .startMachine(_, let warning)? = controller.pendingConfirmation?.intent {
+      warning
+    } else {
+      nil
+    }
   }
 
   func holdSlot(_ name: String, kind: MachineOperationKind = .stop) {
-    controller.operations[key(name)] = MachineOperationProgress(kind: kind, origin: .earlierSession(runID: UUID()))
+    controller.operations[key(name)] = MachineOperationProgress(
+      kind: kind, origin: .earlierSession(runID: UUID()))
   }
 }
 
@@ -116,7 +122,9 @@ struct MachineControllerRequestTests {
 
   @Test func withoutAVMControllerTheDefaultVMAddsNothing() async {
     let cli = FakeLimaCLI()
-    cli.configure { $0.listInstances = [.success(listing(instance("target", .stopped, memoryGiB: 12)))] }
+    cli.configure {
+      $0.listInstances = [.success(listing(instance("target", .stopped, memoryGiB: 12)))]
+    }
     let controller = MachineController(cli: cli, host: sixteenGiBMac)
     await controller.refreshNow()
 
@@ -144,7 +152,8 @@ struct MachineControllerRequestTests {
         == .startMachine(
           machineName("target"),
           warning: MemoryWarning(
-            totalBytes: 20 * gibibyte, physicalBytes: 16 * gibibyte, thresholdBytes: 12 * gibibyte)))
+            totalBytes: 20 * gibibyte, physicalBytes: 16 * gibibyte, thresholdBytes: 12 * gibibyte))
+    )
     #expect(request?.confirmRole == .standard)
     #expect(request?.origin == .window)
     #expect(request?.message.contains("20 GiB") == true)
@@ -181,7 +190,8 @@ struct MachineControllerRequestTests {
     let id = harness.controller.pendingConfirmation!.id
 
     // Still above the threshold: a second evaluation would hold a new request instead of starting.
-    await harness.relist(listing(instance("a", .running), instance("b", .running), instance("target", .stopped)))
+    await harness.relist(
+      listing(instance("a", .running), instance("b", .running), instance("target", .stopped)))
     #expect(harness.controller.confirm(id: id) == .started)
 
     #expect(harness.controller.pendingConfirmation == nil)
@@ -246,7 +256,8 @@ struct MachineControllerRequestTests {
       vm: [.success(.present(vmInstance(running: true, memoryGiB: 8)))])
     _ = harness.controller.requestStart(machineName("target"))
     let id = harness.controller.pendingConfirmation!.id
-    await harness.relist(listing(instance("a", .running), instance("b", .running), instance("target", .running)))
+    await harness.relist(
+      listing(instance("a", .running), instance("b", .running), instance("target", .running)))
 
     guard case .rejectedBusy = harness.controller.confirm(id: id) else {
       Issue.record("expected rejectedBusy")
@@ -290,11 +301,18 @@ struct MachineControllerRequestTests {
     let target = instance("target", .stopped, memoryGiB: 4)
 
     #expect(await total([target, instance("other", .running, memoryGiB: 6)]) == nil)
-    #expect(await total([target, instance("idle", .stopped, memoryGiB: 6), instance("odd", .other(rawStatus: "Paused"), memoryGiB: 6)]) == nil)
-    #expect(await total([target, instance("bad", .broken(errors: ["no config"]), memoryGiB: 6)]) == nil)
+    #expect(
+      await total([
+        target, instance("idle", .stopped, memoryGiB: 6),
+        instance("odd", .other(rawStatus: "Paused"), memoryGiB: 6),
+      ]) == nil)
+    #expect(
+      await total([target, instance("bad", .broken(errors: ["no config"]), memoryGiB: 6)]) == nil)
 
     #expect(
-      await total([target, instance("a", .running, memoryGiB: 6), instance("b", .running, memoryGiB: 6)])
+      await total([
+        target, instance("a", .running, memoryGiB: 6), instance("b", .running, memoryGiB: 6),
+      ])
         == 16 * gibibyte)
   }
 
@@ -350,11 +368,15 @@ struct MachineControllerRequestTests {
   }
 
   @Test func aRunningDefaultVMCountsAndAStoppedOrAbsentOneDoesNot() async {
-    let running = await harnessWithMachines(vm: [.success(.present(vmInstance(running: true, memoryGiB: 8)))])
+    let running = await harnessWithMachines(vm: [
+      .success(.present(vmInstance(running: true, memoryGiB: 8)))
+    ])
     #expect(defaultVMIsCounted(running))
     #expect(running.pendingWarning?.totalBytes == 16 * gibibyte)
 
-    let stopped = await harnessWithMachines(vm: [.success(.present(vmInstance(running: false, memoryGiB: 8)))])
+    let stopped = await harnessWithMachines(vm: [
+      .success(.present(vmInstance(running: false, memoryGiB: 8)))
+    ])
     #expect(!defaultVMIsCounted(stopped))
     let stoppedProcess = await stopped.cli.process(at: 0)
     stoppedProcess.exit(code: 0)
@@ -414,14 +436,18 @@ struct MachineControllerRequestTests {
       return
     }
 
-    let growing = await harnessWithMachines(vm: [.success(.present(vmInstance(running: false, memoryGiB: 1)))])
+    let growing = await harnessWithMachines(vm: [
+      .success(.present(vmInstance(running: false, memoryGiB: 1)))
+    ])
     #expect(await growing.vm.requestRecreate(toLarge) == .confirmationRequested)
     _ = growing.vm.confirm(id: growing.vm.pendingConfirmation!.id)
     #expect(growing.vm.activeOperation?.kind == .recreate)
     #expect(defaultVMIsCounted(growing))
     #expect(growing.pendingWarning?.totalBytes == 16 * gibibyte)
 
-    let shrinking = await harnessWithMachines(vm: [.success(.present(vmInstance(running: true, memoryGiB: 8)))])
+    let shrinking = await harnessWithMachines(vm: [
+      .success(.present(vmInstance(running: true, memoryGiB: 8)))
+    ])
     #expect(await shrinking.vm.requestRecreate(toSmall) == .confirmationRequested)
     _ = shrinking.vm.confirm(id: shrinking.vm.pendingConfirmation!.id)
     #expect(shrinking.vm.activeOperation?.kind == .recreate)
@@ -432,7 +458,9 @@ struct MachineControllerRequestTests {
   }
 
   @Test func startingAMachineNeverRunsOrChangesAnythingOnTheDefaultVM() async {
-    let harness = await harnessWithMachines(vm: [.success(.present(vmInstance(running: true, memoryGiB: 8)))])
+    let harness = await harnessWithMachines(vm: [
+      .success(.present(vmInstance(running: true, memoryGiB: 8)))
+    ])
     _ = harness.controller.requestStart(machineName("target"))
     harness.controller.dismissConfirmation()
 
@@ -470,7 +498,8 @@ struct MachineControllerRequestTests {
 
     #expect(harness.controller.requestDelete(machineName("bad")) == .confirmationRequested)
     #expect(
-      harness.controller.pendingConfirmation?.intent == .deleteMachine(machineName("bad"), wasRunning: false))
+      harness.controller.pendingConfirmation?.intent
+        == .deleteMachine(machineName("bad"), wasRunning: false))
   }
 
   @Test func aDeleteRequestThatDoesNotApplyHoldsNoConfirmation() async {

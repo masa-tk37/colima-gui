@@ -23,7 +23,9 @@ package enum ColimaCommandCheck {
   ) async -> Bool {
     guard let pids else { return true }
     for pid in pids {
-      guard let argv = arguments(pid), isForegroundStart(argv: argv), await hasChildren(pid) == false else {
+      guard let argv = arguments(pid), isForegroundStart(argv: argv),
+        await hasChildren(pid) == false
+      else {
         return true
       }
     }
@@ -35,7 +37,8 @@ package enum ColimaCommandCheck {
   /// name another profile, whose VM `defaultVMIsRunning` does not check. `-f` means force for `stop` and `delete`.
   /// Values follow Go's `strconv.ParseBool`, which colima's flag parser uses.
   package static func isForegroundStart(argv: [String]) -> Bool {
-    guard argv.count >= 3, (argv[0] as NSString).lastPathComponent == "colima", argv[1] == "start" else {
+    guard argv.count >= 3, (argv[0] as NSString).lastPathComponent == "colima", argv[1] == "start"
+    else {
       return false
     }
     return argv.dropFirst(2).allSatisfy { argument in
@@ -47,8 +50,11 @@ package enum ColimaCommandCheck {
     }
   }
 
-  /// The default profile's Lima instance is `colima` under `~/.colima/_lima`.
   package static func defaultVMIsRunning() async -> Bool? {
+    await defaultVMStatus().map { $0 == "Running" }
+  }
+
+  static func defaultVMStatus() async -> String? {
     var environment = ChildEnvironment.current()
     environment["LIMA_HOME"] = NSHomeDirectory() + "/.colima/_lima"
     let invocation = ProcessInvocation(
@@ -60,7 +66,8 @@ package enum ColimaCommandCheck {
     )
     let result = await ProcessRunner().runCollecting(invocation)
     guard result.termination == .exited(code: 0) else { return nil }
-    return String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "Running"
+    let status = result.stdoutText.trimmingCharacters(in: .whitespacesAndNewlines)
+    return status.isEmpty ? nil : status
   }
 
   /// The argv of a process, element boundaries intact, from `KERN_PROCARGS2`: a 32-bit argc, the executable path,
@@ -68,7 +75,9 @@ package enum ColimaCommandCheck {
   package static func arguments(of pid: pid_t) -> [String]? {
     var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
     var size = 0
-    guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return nil }
+    guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else {
+      return nil
+    }
     var buffer = [UInt8](repeating: 0, count: size)
     guard sysctl(&mib, 3, &buffer, &size, nil, 0) == 0 else { return nil }
     let bytes = buffer.prefix(size)

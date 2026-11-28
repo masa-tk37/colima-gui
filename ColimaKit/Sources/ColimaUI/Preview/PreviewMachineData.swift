@@ -23,10 +23,12 @@
     static let broken = name("legacy")
     static let creating = name("fresh")
 
-    static let templates = ["ubuntu", "debian-12", "alpine", "fedora"].compactMap(MachineTemplate.init(id:))
+    static let templates = ["ubuntu", "debian-12", "alpine", "fedora"].compactMap(
+      MachineTemplate.init(id:))
 
     static func instance(
-      _ name: MachineName, runState: MachineRunState, memoryGiB: Int64 = 4, templateID: String? = "ubuntu"
+      _ name: MachineName, runState: MachineRunState, memoryGiB: Int64 = 4,
+      templateID: String? = "ubuntu"
     ) -> MachineInstance {
       MachineInstance(
         name: name, runState: runState, cpus: 2, memoryBytes: memoryGiB << 30, diskBytes: 100 << 30,
@@ -45,7 +47,9 @@
     ])
     static let brokenListing = listing(
       mixedListing.machines + [
-        .broken(name: broken, errors: ["failed to load lima.yaml: yaml: line 12: did not find expected key"])
+        .broken(
+          name: broken,
+          errors: ["failed to load lima.yaml: yaml: line 12: did not find expected key"])
       ])
 
     static let limactlSearched = ["/opt/homebrew/bin", "/usr/local/bin"]
@@ -78,7 +82,9 @@
       let warning = MemoryPressureCheck.evaluate(
         defaultVMBytes: nil, otherMachineBytes: [4 << 30], targetBytes: 4 << 30,
         physicalBytes: constrainedHost.memoryBytes)
-      guard let warning else { preconditionFailure("the preview memory figures stay under the threshold") }
+      guard let warning else {
+        preconditionFailure("the preview memory figures stay under the threshold")
+      }
       return warning
     }()
 
@@ -107,10 +113,15 @@
 
     static let createCancelledNotice = MachineNotice.createCancelled(creating)
 
-    static let shellApplicationNotFound = ShellLaunchFailure(machine: running, error: .applicationNotFound)
-    static let shellAutomationDenied = ShellLaunchFailure(machine: running, error: .automationDenied)
+    static let shellApplicationNotFound = ShellLaunchFailure(
+      machine: running, error: .applicationNotFound)
+    static let shellAutomationDenied = ShellLaunchFailure(
+      machine: running, error: .automationDenied)
     static let shellFailed = ShellLaunchFailure(
       machine: running,
-      error: .failed(detail: "LSOpenURLsWithRole() failed for the application /Applications/Ghostty.app with error -10810."))
+      error: .failed(
+        detail:
+          "LSOpenURLsWithRole() failed for the application /Applications/Ghostty.app with error -10810."
+      ))
   }
 #endif

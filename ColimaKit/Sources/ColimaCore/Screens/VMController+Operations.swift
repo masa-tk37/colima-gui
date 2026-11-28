@@ -26,13 +26,21 @@ enum LifecycleOperation: Equatable {
   fileprivate var busyRejectionReason: String {
     switch self {
     case .stop:
-      String(localized: "Another VM operation is running, so the stop was not performed.", bundle: #bundle)
+      String(
+        localized: "Another VM operation is running, so the stop was not performed.",
+        bundle: #bundle)
     case .restart:
-      String(localized: "Another VM operation is running, so the restart was not performed.", bundle: #bundle)
+      String(
+        localized: "Another VM operation is running, so the restart was not performed.",
+        bundle: #bundle)
     case .recreate:
-      String(localized: "Another VM operation is running, so the recreation was not performed.", bundle: #bundle)
+      String(
+        localized: "Another VM operation is running, so the recreation was not performed.",
+        bundle: #bundle)
     case .start, .create:
-      String(localized: "Another VM operation is running, so the operation was not performed.", bundle: #bundle)
+      String(
+        localized: "Another VM operation is running, so the operation was not performed.",
+        bundle: #bundle)
     }
   }
 
@@ -57,7 +65,8 @@ extension VMController {
       intent: .stopVM,
       origin: origin,
       title: String(localized: "Stop the VM?", bundle: #bundle),
-      message: String(localized: "Stopping the VM also stops all running containers.", bundle: #bundle),
+      message: String(
+        localized: "Stopping the VM also stops all running containers.", bundle: #bundle),
       itemGroups: [],
       confirmLabel: String(localized: "Stop", bundle: #bundle)
     )
@@ -69,7 +78,10 @@ extension VMController {
       intent: .restartVM,
       origin: .window,
       title: String(localized: "Restart the VM?", bundle: #bundle),
-      message: String(localized: "The VM is stopped and then started again. All running containers are stopped first.", bundle: #bundle),
+      message: String(
+        localized:
+          "The VM is stopped and then started again. All running containers are stopped first.",
+        bundle: #bundle),
       itemGroups: [],
       confirmLabel: String(localized: "Restart", bundle: #bundle)
     )
@@ -173,6 +185,8 @@ extension VMController {
       return await runStage(.stopping, command: .stop)
     case .restart:
       if let failure = await runStage(.stopping, command: .stop) { return failure }
+      // A refused stop can still cancel the remaining stages.
+      if stageAbortAsked { return (.stopping, .aborted) }
       await refreshNow()
       guard case .present(let instance) = observation, !instance.runState.isRunning else {
         return (.stopping, .stopNotConfirmed)
@@ -202,15 +216,18 @@ extension VMController {
     }
 
     let abortAccepted = await abortRequest?.value ?? false
-    let abortAsked = stageAbortAsked
     abortRequest = nil
-    stageAbortAsked = false
     if abortAccepted { return (stage, .aborted) }
     switch terminal {
-    case .exited(code: 0)?: return abortAsked ? (stage, .aborted) : nil
+    case .exited(code: 0)?: return nil
     case .exited(let code)?: return (stage, .exited(code: code))
     case .launchFailed(let reason)?: return (stage, .launchFailed(reason: reason))
-    case .output?, nil: return (stage, .launchFailed(reason: String(localized: "colima output ended unexpectedly", bundle: #bundle)))
+    case .output?, nil:
+      return (
+        stage,
+        .launchFailed(
+          reason: String(localized: "colima output ended unexpectedly", bundle: #bundle))
+      )
     }
   }
 

@@ -4,7 +4,7 @@ import Foundation
 /// decoded command can never address an instance the app does not own.
 extension MachineCommand: Codable {
   private enum CodingKeys: String, CodingKey {
-    case kind, name, template, cpus, memoryGiB, diskGiB, mounts
+    case kind, name, template, cpus, memoryGiB, diskGiB, mounts, addReachableNetwork
   }
 
   public init(from decoder: any Decoder) throws {
@@ -28,7 +28,9 @@ extension MachineCommand: Codable {
     case .edit:
       self = .edit(
         name,
-        MachineEditSpec(resources: try Self.decodeResources(container), mounts: try Self.decodeMounts(container)))
+        MachineEditSpec(
+          resources: try Self.decodeResources(container), mounts: try Self.decodeMounts(container),
+          addReachableNetwork: try container.decode(Bool.self, forKey: .addReachableNetwork)))
     }
   }
 
@@ -42,13 +44,15 @@ extension MachineCommand: Codable {
       try Self.encode(spec.resources, mounts: spec.mounts, into: &container)
     case .edit(_, let spec):
       try Self.encode(spec.resources, mounts: spec.mounts, into: &container)
+      try container.encode(spec.addReachableNetwork, forKey: .addReachableNetwork)
     case .start, .stop, .delete:
       break
     }
   }
 
   private static func encode(
-    _ resources: MachineResources, mounts: [MachineMount], into container: inout KeyedEncodingContainer<CodingKeys>
+    _ resources: MachineResources, mounts: [MachineMount],
+    into container: inout KeyedEncodingContainer<CodingKeys>
   ) throws {
     try container.encode(resources.cpus, forKey: .cpus)
     try container.encode(resources.memoryGiB, forKey: .memoryGiB)
@@ -57,7 +61,9 @@ extension MachineCommand: Codable {
   }
 
   /// Checks the character rule and the reserved names only; length is left to limactl for the reason on `MachineName.init(instanceName:)`.
-  private static func decodeName(_ container: KeyedDecodingContainer<CodingKeys>) throws -> MachineName {
+  private static func decodeName(_ container: KeyedDecodingContainer<CodingKeys>) throws
+    -> MachineName
+  {
     let text = try container.decode(String.self, forKey: .name)
     guard let name = MachineName(instanceName: MachineName.instancePrefix + text),
       !MachineName.reservedKeys.contains(name.key)
@@ -70,7 +76,9 @@ extension MachineCommand: Codable {
 
   // These are checked as numbers: `VMSettingsValidator`'s text parsing rejects exponent notation,
   // and its localized messages would load a resource bundle the agent does not ship.
-  private static func decodeResources(_ container: KeyedDecodingContainer<CodingKeys>) throws -> MachineResources {
+  private static func decodeResources(_ container: KeyedDecodingContainer<CodingKeys>) throws
+    -> MachineResources
+  {
     let cpus = try container.decode(Int.self, forKey: .cpus)
     let memoryGiB = try container.decode(Double.self, forKey: .memoryGiB)
     let diskGiB = try container.decode(Int.self, forKey: .diskGiB)
@@ -82,12 +90,15 @@ extension MachineCommand: Codable {
   }
 
   /// `{{` is rejected because Lima expands `location` as a Go template.
-  private static func decodeMounts(_ container: KeyedDecodingContainer<CodingKeys>) throws -> [MachineMount] {
+  private static func decodeMounts(_ container: KeyedDecodingContainer<CodingKeys>) throws
+    -> [MachineMount]
+  {
     let mounts = try container.decode([MachineMount].self, forKey: .mounts)
     func isSafe(_ path: String) -> Bool { path.hasPrefix("/") && !path.contains("{{") }
     guard mounts.allSatisfy({ isSafe($0.path) && ($0.mountPoint.map(isSafe) ?? true) }) else {
       throw DecodingError.dataCorruptedError(
-        forKey: .mounts, in: container, debugDescription: "mount paths must be absolute and free of \"{{\"")
+        forKey: .mounts, in: container,
+        debugDescription: "mount paths must be absolute and free of \"{{\"")
     }
     return mounts
   }

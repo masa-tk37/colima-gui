@@ -4,7 +4,8 @@ import Testing
 @testable import ColimaCore
 
 private let ghosttyApp = CustomTerminalApp(
-  path: "/Applications/Ghostty.app", bundleIdentifier: "com.mitchellh.ghostty", displayName: "Ghostty")
+  path: "/Applications/Ghostty.app", bundleIdentifier: "com.mitchellh.ghostty",
+  displayName: "Ghostty")
 private let customApp = CustomTerminalApp(
   path: "/Applications/Kitty.app", bundleIdentifier: "net.kovidgoyal.kitty", displayName: "kitty")
 
@@ -167,14 +168,14 @@ private struct Harness {
     #expect(model.availability == .notFound)
   }
 
-  @Test func openShellPassesTheMachineAndTheCurrentChoice() async throws {
+  @Test func openShellPassesTheMachineItsHomeAndTheCurrentChoice() async throws {
     let harness = Harness()
     defer { harness.tearDown() }
     let model = harness.makeModel()
     await model.select(.ghostty)
     let name = try machineName()
-    await model.openShell(for: name)
-    #expect(harness.openShellCalls == [.openShell(name, .ghostty)])
+    await model.openShell(for: name, workdir: "/home/dev.guest")
+    #expect(harness.openShellCalls == [.openShell(name, workdir: "/home/dev.guest", .ghostty)])
     #expect(model.lastLaunchFailure == nil)
   }
 
@@ -189,7 +190,7 @@ private struct Harness {
     harness.launcher.configure { $0.openShell = [.failure(error)] }
     let model = harness.makeModel()
     let name = try machineName("web")
-    await model.openShell(for: name)
+    await model.openShell(for: name, workdir: nil)
     let failure = try #require(model.lastLaunchFailure)
     #expect(failure.machine == name)
     #expect(failure.error == error)
@@ -205,9 +206,9 @@ private struct Harness {
     }
     let model = harness.makeModel()
     let name = try machineName()
-    await model.openShell(for: name)
+    await model.openShell(for: name, workdir: nil)
     #expect(model.lastLaunchFailure?.error == .automationDenied)
-    await model.openShell(for: name)
+    await model.openShell(for: name, workdir: nil)
     #expect(model.lastLaunchFailure == nil)
   }
 
@@ -217,9 +218,9 @@ private struct Harness {
     harness.launcher.configure { $0.openShell = [.failure(.automationDenied)] }
     let model = harness.makeModel()
     let name = try machineName()
-    await model.openShell(for: name)
+    await model.openShell(for: name, workdir: nil)
     let first = try #require(model.lastLaunchFailure)
-    await model.openShell(for: name)
+    await model.openShell(for: name, workdir: nil)
     let second = try #require(model.lastLaunchFailure)
     #expect(first.id != second.id)
   }

@@ -12,8 +12,12 @@ public enum StatsSessionState: Sendable, Equatable {
   public var message: String? {
     switch self {
     case .starting, .running: nil
-    case .notRunning: String(localized: "Statistics are not being collected because the container is not running.", bundle: #bundle)
-    case .containerStopped: String(localized: "Updates stopped because the container stopped.", bundle: #bundle)
+    case .notRunning:
+      String(
+        localized: "Statistics are not being collected because the container is not running.",
+        bundle: #bundle)
+    case .containerStopped:
+      String(localized: "Updates stopped because the container stopped.", bundle: #bundle)
     }
   }
 }

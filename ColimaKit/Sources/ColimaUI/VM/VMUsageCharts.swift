@@ -15,15 +15,22 @@ struct VMUsageCharts: View {
       case .sampling:
         let layout =
           isSideBySide
-          ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))
+          ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+          : AnyLayout(VStackLayout(spacing: 16))
         layout {
           GroupBox {
-            UsageChart(LocalizedStringResource("CPU", bundle: #bundle), series: monitor.cpu, metric: .cpuPercent)
-              .frame(height: Self.chartHeight)
+            UsageChart(
+              LocalizedStringResource("CPU", bundle: #bundle), series: monitor.cpu,
+              metric: .cpuPercent
+            )
+            .frame(height: Self.chartHeight)
           }
           GroupBox {
-            UsageChart(LocalizedStringResource("Memory", bundle: #bundle), series: monitor.memory, metric: .memoryBytes)
-              .frame(height: Self.chartHeight)
+            UsageChart(
+              LocalizedStringResource("Memory", bundle: #bundle), series: monitor.memory,
+              metric: .memoryBytes
+            )
+            .frame(height: Self.chartHeight)
           }
         }
       case .unavailable(let reason):

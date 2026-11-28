@@ -6,7 +6,8 @@ import Testing
 @Suite("MachineTemplate")
 struct MachineTemplateTests {
   private static func listedTemplateIDs() throws -> [String] {
-    let url = try #require(Bundle.module.url(forResource: "Fixtures/limactl-list-templates", withExtension: "txt"))
+    let url = try #require(
+      Bundle.module.url(forResource: "Fixtures/limactl-list-templates", withExtension: "txt"))
     return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
   }
 
@@ -23,16 +24,20 @@ struct MachineTemplateTests {
         "opensuse", "opensuse-leap", "opensuse-leap-15", "opensuse-leap-16",
         "oraclelinux", "oraclelinux-10", "oraclelinux-8", "oraclelinux-9",
         "rocky", "rocky-10", "rocky-8", "rocky-9",
-        "ubuntu", "ubuntu-20.04", "ubuntu-22.04", "ubuntu-24.04", "ubuntu-24.10", "ubuntu-25.04", "ubuntu-25.10",
+        "ubuntu", "ubuntu-20.04", "ubuntu-22.04", "ubuntu-24.04", "ubuntu-24.10", "ubuntu-25.04",
+        "ubuntu-25.10",
         "ubuntu-26.04", "ubuntu-26.10",
       ])
   }
 
   @Test(arguments: [
-    "docker", "docker-rootful", "k8s", "k3s", "k0s", "macos", "macos-15", "windows", "windows-11", "freebsd",
-    "freebsd-15", "podman", "podman-rootful", "alpine-iso", "ubuntu-lts", "default", "apptainer", "buildkit",
+    "docker", "docker-rootful", "k8s", "k3s", "k0s", "macos", "macos-15", "windows", "windows-11",
+    "freebsd",
+    "freebsd-15", "podman", "podman-rootful", "alpine-iso", "ubuntu-lts", "default", "apptainer",
+    "buildkit",
     "faasd", "homebrew-linux", "homebrew-macos", "linuxbrew",
-    "experimental/debian-sid", "experimental/fedora-rawhide", "experimental/ubuntu-next", "experimental/gentoo",
+    "experimental/debian-sid", "experimental/fedora-rawhide", "experimental/ubuntu-next",
+    "experimental/gentoo",
     "experimental/opensuse-tumbleweed", "experimental/wsl2",
   ])
   func listedNonDistributionTemplatesAreExcluded(id: String) throws {
@@ -48,9 +53,12 @@ struct MachineTemplateTests {
   }
 
   @Test(arguments: [
-    "", "ubuntu-", "ubuntu-24.", "ubuntu-.04", "ubuntu-24..04", "ubuntu-24.04-beta", "ubuntu-lts", "Ubuntu-24.04",
-    "UBUNTU", "ubuntu_24.04", "ubuntu 24.04", "ubuntu-２４", "ubuntu-24/04", "debian-sid", "alpine-iso", "opensuse-leap-",
-    "opensuse-tumbleweed", "centos-9", "centos", "experimental/ubuntu", "template:ubuntu", "../ubuntu",
+    "", "ubuntu-", "ubuntu-24.", "ubuntu-.04", "ubuntu-24..04", "ubuntu-24.04-beta", "ubuntu-lts",
+    "Ubuntu-24.04",
+    "UBUNTU", "ubuntu_24.04", "ubuntu 24.04", "ubuntu-２４", "ubuntu-24/04", "debian-sid",
+    "alpine-iso", "opensuse-leap-",
+    "opensuse-tumbleweed", "centos-9", "centos", "experimental/ubuntu", "template:ubuntu",
+    "../ubuntu",
     "ubuntu-24.04\n", "x-ubuntu",
   ])
   func idsOutsideTheAllowListAreRejected(id: String) {
@@ -85,7 +93,10 @@ struct MachineTemplateTests {
 
   @Test func newVersionsOfAllowListedFamiliesAreAcceptedWithoutChangingTheAllowList() {
     #expect(MachineTemplate(id: "ubuntu-28.04")?.version == "28.04")
-    #expect(MachineTemplate.linuxTemplates(from: ["fedora-99", "debian-20"]).map(\.id) == ["fedora-99", "debian-20"])
+    #expect(
+      MachineTemplate.linuxTemplates(from: ["fedora-99", "debian-20"]).map(\.id) == [
+        "fedora-99", "debian-20",
+      ])
   }
 
   @Test func everyDistributionHasAnAllowListedIdThatRoundTrips() {
@@ -111,7 +122,9 @@ struct MachineTemplateTests {
   }
 
   @Test func linuxTemplatesPreservesTheOrderOfTheListing() {
-    #expect(MachineTemplate.linuxTemplates(from: ["ubuntu", "docker", "debian-12", "alpine"]).map(\.id) == ["ubuntu", "debian-12", "alpine"])
+    #expect(
+      MachineTemplate.linuxTemplates(from: ["ubuntu", "docker", "debian-12", "alpine"]).map(\.id)
+        == ["ubuntu", "debian-12", "alpine"])
   }
 
   @Test func emptyListingYieldsNoTemplates() {

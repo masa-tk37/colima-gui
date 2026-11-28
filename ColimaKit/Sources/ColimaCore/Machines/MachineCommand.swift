@@ -37,7 +37,9 @@ public enum MachineCommand: Sendable, Equatable {
     case .delete(let name):
       ["delete", "--tty=false", "--force", name.instanceName]
     case .edit(let name, let spec):
-      ["edit", "--tty=false", name.instanceName] + Self.resourceArguments(spec.resources) + [Self.mountsArgument(spec.mounts)]
+      ["edit", "--tty=false", name.instanceName] + Self.resourceArguments(spec.resources)
+        + [Self.mountsArgument(spec.mounts)]
+        + (spec.addReachableNetwork ? [Self.reachableNetworkArgument] : [])
     }
   }
 
@@ -47,13 +49,20 @@ public enum MachineCommand: Sendable, Equatable {
       + [
         "--containerd=none",
         mountsArgument(spec.mounts),
+        reachableNetworkArgument,
         "--set=.env.COLIMAGUI_TEMPLATE = \"\(spec.template.id)\"",
         "template:\(spec.template.id)",
       ]
   }
 
+  /// vzNAT gives the guest an address the Mac can reach without root.
+  static let reachableNetworkArgument = #"--set=.networks += [{"vzNAT": true}]"#
+
   private static func resourceArguments(_ resources: MachineResources) -> [String] {
-    ["--cpus=\(resources.cpus)", "--memory=\(VMCommand.gibibytes(resources.memoryGiB))", "--disk=\(resources.diskGiB)"]
+    [
+      "--cpus=\(resources.cpus)", "--memory=\(VMCommand.gibibytes(resources.memoryGiB))",
+      "--disk=\(resources.diskGiB)",
+    ]
   }
 
   /// `--set` is evaluated as a yq expression and never split, unlike `--mount-only`, which splits its value as CSV
@@ -61,7 +70,9 @@ public enum MachineCommand: Sendable, Equatable {
   private static func mountsArgument(_ mounts: [MachineMount]) -> String {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-    let entries = mounts.map { LimaMount(location: $0.path, mountPoint: $0.mountPoint ?? $0.path, writable: $0.writable) }
+    let entries = mounts.map {
+      LimaMount(location: $0.path, mountPoint: $0.mountPoint ?? $0.path, writable: $0.writable)
+    }
     let json = (try? encoder.encode(entries)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
     return "--set=.mounts = \(json)"
   }

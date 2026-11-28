@@ -1,12 +1,17 @@
 import ColimaCore
 import ColimaProcess
 import Foundation
-import ServiceManagement
 import Synchronization
 
 /// Every run ends with exactly one terminal event, whichever arrives first:
 /// the agent's own `exited`/`launchFailed`, a rejected `start`, a lost connection, or no answer to `start` in time.
 public final class AgentClient: VMCommandLauncher, MachineCommandLauncher, Sendable {
+  private enum RunRegistration {
+    case registered
+    case updating
+    case linkLost
+  }
+
   private struct PendingRun {
     let continuation: AsyncStream<ProcessEvent>.Continuation
     let generation: Int
@@ -23,6 +28,7 @@ public final class AgentClient: VMCommandLauncher, MachineCommandLauncher, Senda
   }
 
   private struct State {
+    var forceUpdating = false
     var link: Link?
     var nextGeneration = 0
     var runs: [UUID: PendingRun] = [:]
@@ -30,17 +36,44 @@ public final class AgentClient: VMCommandLauncher, MachineCommandLauncher, Senda
 
   private let state = Mutex(State())
   private let makeConnection: @Sendable () -> NSXPCConnection
-  private let registration: @Sendable () -> AgentRegistration
   private let acceptTimeout: Duration
+  /// Anonymous XPC fixtures can omit the build check.
+  private let readExpectedBuild: (@Sendable () -> String?)?
+  private let expectedBuildCache = Mutex<String?>(nil)
+  private let updaterStorage = Mutex<AgentUpdater?>(nil)
+  private let registrar: AgentUpdater.Registrar
+  private let updateRetryInterval: Duration
 
   init(
     makeConnection: @escaping @Sendable () -> NSXPCConnection,
-    registration: @escaping @Sendable () -> AgentRegistration,
-    acceptTimeout: Duration
+    acceptTimeout: Duration,
+    expectedBuild: (@Sendable () -> String?)?,
+    registrar: AgentUpdater.Registrar,
+    updateRetryInterval: Duration = .seconds(60)
   ) {
     self.makeConnection = makeConnection
-    self.registration = registration
     self.acceptTimeout = acceptTimeout
+    self.readExpectedBuild = expectedBuild
+    self.registrar = registrar
+    self.updateRetryInterval = updateRetryInterval
+  }
+
+  public var updater: AgentUpdater {
+    updaterStorage.withLock { stored in
+      if let stored { return stored }
+      let updater = AgentUpdater(
+        registrar: registrar,
+        probe: { [weak self] in await self?.runningBuild() ?? .unreachable },
+        prepareForUpdate: { [weak self] in await self?.prepareForUpdate() ?? .unreachable },
+        resetConnection: { [weak self] in self?.resetConnection() },
+        setForceUpdating: { [weak self] updating in
+          self?.state.withLock { $0.forceUpdating = updating }
+        },
+        bundledBuildIsReadable: { [weak self] in self?.bundledBuildIsUnreadable != true },
+        retryInterval: updateRetryInterval)
+      stored = updater
+      return updater
+    }
   }
 
   package func run(_ command: VMCommand) async -> VMCommandRun {
@@ -68,8 +101,42 @@ public final class AgentClient: VMCommandLauncher, MachineCommandLauncher, Senda
     }
   }
 
+  public func runningBuild() async -> RunningAgent {
+    await runningBuild(on: currentLink().connection)
+  }
+
+  private func runningBuild(on connection: NSXPCConnection) async -> RunningAgent {
+    if bundledBuildIsUnreadable { return .bundledBuildUnreadable }
+    let expectedBuild = cachedExpectedBuild()
+
+    let version = await call(connection, onError: nil) { proxy, reply in
+      proxy.hello { reply($0) }
+    }
+    guard let version else { return .unreachable }
+    guard version == AgentXPC.protocolVersion else { return .stale }
+    guard let expectedBuild else { return .current }
+    let build = await call(connection, onError: nil as String?) { proxy, reply in
+      proxy.identify { reply($0) }
+    }
+    guard let build else { return .unreachable }
+    return build == expectedBuild ? .current : .stale
+  }
+
+  private var bundledBuildIsUnreadable: Bool {
+    readExpectedBuild != nil && cachedExpectedBuild() == nil
+  }
+
+  /// Read outside the lock: hashing the agent takes a disk read, and racing reads produce the same value.
+  private func cachedExpectedBuild() -> String? {
+    guard let readExpectedBuild else { return nil }
+    if let cached = expectedBuildCache.withLock({ $0 }) { return cached }
+    guard let build = readExpectedBuild() else { return nil }
+    expectedBuildCache.withLock { $0 = build }
+    return build
+  }
+
   private func currentVersionConnection() async -> NSXPCConnection? {
-    guard AgentMessages.refusal(for: registration()) == nil else { return nil }
+    guard AgentMessages.refusal(for: registrar.status()) == nil else { return nil }
     let connection = currentLink().connection
     let version = await call(connection, onError: nil) { proxy, reply in
       proxy.hello { reply($0) }
@@ -88,20 +155,44 @@ public final class AgentClient: VMCommandLauncher, MachineCommandLauncher, Senda
       continuation.finish()
       return run
     }
-    if let refusal = AgentMessages.refusal(for: registration()) { return fail(refusal) }
+    let failAndUpdate = { (message: String, update: Bool) async -> VMCommandRun in
+      if update { await self.updater.ensureCurrent() }
+      return fail(AgentMessages.explained(message, failure: await self.updater.lastFailure))
+    }
+    if state.withLock({ $0.forceUpdating }) {
+      return fail(AgentMessages.rejected(.updating))
+    }
+    let registration = registrar.status()
+    if let refusal = AgentMessages.refusal(for: registration) {
+      return await failAndUpdate(refusal, registration == .notRegistered)
+    }
     guard let payload = try? JSONEncoder().encode(agentCommand) else {
       return fail(AgentMessages.rejected(.undecodableCommand))
     }
 
+    // A stale agent would run old code, and one that rejects this app answers nothing; both are replaced first.
     let link = currentLink()
-    let version = await call(link.connection, onError: nil) { proxy, reply in
-      proxy.hello { reply($0) }
+    switch await runningBuild(on: link.connection) {
+    case .current:
+      break
+    case .stale:
+      return await failAndUpdate(AgentMessages.staleHelper, true)
+    case .unreachable:
+      return await failAndUpdate(AgentMessages.helperUnreachable, true)
+    case .bundledBuildUnreadable:
+      return fail(AgentMessages.bundledBuildUnreadable)
     }
-    guard let version else { return fail(AgentMessages.helperStopped) }
-    guard version == AgentXPC.protocolVersion else { return fail(AgentMessages.versionMismatch) }
 
-    state.withLock {
-      $0.runs[runID] = PendingRun(continuation: continuation, generation: link.generation)
+    let runRegistration = state.withLock { state -> RunRegistration in
+      guard !state.forceUpdating else { return .updating }
+      guard state.link?.generation == link.generation else { return .linkLost }
+      state.runs[runID] = PendingRun(continuation: continuation, generation: link.generation)
+      return .registered
+    }
+    switch runRegistration {
+    case .registered: break
+    case .updating: return fail(AgentMessages.rejected(.updating))
+    case .linkLost: return await failAndUpdate(AgentMessages.helperUnreachable, true)
     }
     let proxy =
       link.connection.remoteObjectProxyWithErrorHandler { [weak self] _ in
@@ -154,6 +245,12 @@ public final class AgentClient: VMCommandLauncher, MachineCommandLauncher, Senda
       let link = Link(connection: connection, generation: generation)
       state.link = link
       return link
+    }
+  }
+
+  private func resetConnection() {
+    if let generation = state.withLock({ $0.link?.generation }) {
+      connectionLost(generation)
     }
   }
 

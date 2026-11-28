@@ -8,7 +8,8 @@
     var body: some View {
       PreviewHost({ await VMControllerPreviews.make(scenario) }) { scene in
         VMOverviewView(
-          controller: scene.controller, usageMonitor: VMUsageMonitor(controller: scene.controller, cli: scene.cli),
+          controller: scene.controller,
+          usageMonitor: VMUsageMonitor(controller: scene.controller, cli: scene.cli),
           retryRecreateResult: scene.retryResult)
       }
       .frame(width: 900, height: 640)

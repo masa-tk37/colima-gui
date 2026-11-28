@@ -18,7 +18,13 @@ final class GatedMachineLauncher: MachineCommandLauncher {
     return VMCommandRun(
       events: events,
       terminate: {
-        guard alive.withLock({ let was = $0; $0 = false; return was }) else { return false }
+        guard
+          alive.withLock({
+            let was = $0
+            $0 = false
+            return was
+          })
+        else { return false }
         continuation.yield(.exited(code: 143))
         continuation.finish()
         return true

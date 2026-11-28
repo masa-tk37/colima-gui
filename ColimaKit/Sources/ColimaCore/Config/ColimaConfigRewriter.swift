@@ -30,12 +30,19 @@ public enum ColimaConfigRewriter {
     for (key, value) in replacements {
       let matches = segments.indices.filter { isKeyLine(segments[$0].unicodeScalars, key: key) }
       guard let index = matches.first else {
-        throw ConfigFormatError(key: key, reason: String(localized: "The settings file has no `\(key):` line at the start of a line.", bundle: #bundle))
+        throw ConfigFormatError(
+          key: key,
+          reason: String(
+            localized: "The settings file has no `\(key):` line at the start of a line.",
+            bundle: #bundle))
       }
       guard matches.count == 1 else {
         throw ConfigFormatError(
           key: key,
-          reason: String(localized: "The settings file has \(matches.count) `\(key):` lines at the start of a line.", bundle: #bundle))
+          reason: String(
+            localized:
+              "The settings file has \(matches.count) `\(key):` lines at the start of a line.",
+            bundle: #bundle))
       }
       segments[index] = try replacingValue(in: segments[index], key: key, with: value)
     }
@@ -67,7 +74,8 @@ public enum ColimaConfigRewriter {
   ) throws(ConfigFormatError) -> String {
     let notScalar = ConfigFormatError(
       key: key,
-      reason: String(localized: "There is no plain value on the same line as `\(key):`.", bundle: #bundle)
+      reason: String(
+        localized: "There is no plain value on the same line as `\(key):`.", bundle: #bundle)
     )
 
     var rest = Substring(line.unicodeScalars.dropFirst(key.unicodeScalars.count + 1))

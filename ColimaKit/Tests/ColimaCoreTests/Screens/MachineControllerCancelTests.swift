@@ -10,7 +10,8 @@ private func machineName(_ text: String) -> MachineName {
 
 private func instance(_ name: String, _ runState: MachineRunState = .stopped) -> MachineInstance {
   MachineInstance(
-    name: machineName(name), runState: runState, cpus: 2, memoryBytes: 4 << 30, diskBytes: 100 << 30,
+    name: machineName(name), runState: runState, cpus: 2, memoryBytes: 4 << 30,
+    diskBytes: 100 << 30,
     mounts: [], templateID: "ubuntu")
 }
 
@@ -26,7 +27,9 @@ private func form(_ name: String = "dev") -> MachineFormInput {
   MachineFormInput(name: name, templateID: "ubuntu", cpus: "2", memoryGiB: "4", diskGiB: "100")
 }
 
-private func operation(_ name: String, _ kind: MachineOperationKind, runID: UUID) -> ActiveMachineOperation {
+private func operation(_ name: String, _ kind: MachineOperationKind, runID: UUID)
+  -> ActiveMachineOperation
+{
   ActiveMachineOperation(runID: runID, name: machineName(name), kind: kind)
 }
 
@@ -71,7 +74,9 @@ private struct Harness {
   @discardableResult
   func reply() async -> Bool? { await controller.cancelReplies[key]?.value }
 
-  var terminateCalls: Int { cli.calls.filter { if case .terminateEarlierRun = $0 { true } else { false } }.count }
+  var terminateCalls: Int {
+    cli.calls.filter { if case .terminateEarlierRun = $0 { true } else { false } }.count
+  }
 }
 
 @MainActor
@@ -99,7 +104,8 @@ struct MachineControllerCancelTests {
     #expect(!harness.controller.canStart(dev))
     #expect(!harness.controller.canEdit(dev))
     #expect(
-      harness.controller.saveEdit(dev, MachineEditInput(cpus: "2", memoryGiB: "4", diskGiB: "100", mounts: []))
+      harness.controller.saveEdit(
+        dev, MachineEditInput(cpus: "2", memoryGiB: "4", diskGiB: "100", mounts: []))
         == .busy)
     #expect(process.terminateCount == 0)
 
@@ -236,7 +242,9 @@ struct MachineControllerCancelTests {
     #expect(failure?.cause == .exited(code: 143))
     #expect(failure?.outputTail == ["FATA[0003] could not remove the instance"])
     #expect(harness.controller.notice == nil)
-    #expect(harness.controller.records[harness.key]?.outcome == failure.map(MachineOperationOutcome.failed))
+    #expect(
+      harness.controller.records[harness.key]?.outcome
+        == failure.map(MachineOperationOutcome.failed))
     #expect(harness.controller.rows().map(\.display) == [.broken(errors: ["cleanup failed"])])
   }
 
@@ -286,7 +294,8 @@ struct MachineControllerCancelTests {
     process.failLaunch(reason: "agent unreachable")
     await harness.task()?.value
 
-    #expect(harness.controller.failures[harness.key]?.cause == .launchFailed(reason: "agent unreachable"))
+    #expect(
+      harness.controller.failures[harness.key]?.cause == .launchFailed(reason: "agent unreachable"))
     #expect(harness.controller.notice == nil)
   }
 
@@ -308,7 +317,8 @@ struct MachineControllerCancelTests {
 
   // MARK: Creates of an earlier session
 
-  @Test func anEarlierSessionCreateIsCancelledByItsRunIDAndNotifiedOnceItLeavesTheAgentsList() async {
+  @Test func anEarlierSessionCreateIsCancelledByItsRunIDAndNotifiedOnceItLeavesTheAgentsList() async
+  {
     let harness = await Harness([listing()])
     let runID = UUID()
     let running = [operation("dev", .create, runID: runID)]
@@ -376,7 +386,8 @@ struct MachineControllerCancelTests {
     await monitor.value
   }
 
-  @Test func aRefusedEarlierSessionRequestMakesCancellingAvailableAgainAndNothingIsNotified() async {
+  @Test func aRefusedEarlierSessionRequestMakesCancellingAvailableAgainAndNothingIsNotified() async
+  {
     let harness = await Harness([listing()])
     let runID = UUID()
     let running = [operation("dev", .create, runID: runID)]

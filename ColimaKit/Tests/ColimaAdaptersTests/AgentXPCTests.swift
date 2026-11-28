@@ -39,7 +39,8 @@ final class AgentFixture {
 
   /// `foreignCommandIsRunning` answers for the colima target; machine targets follow `foreignMachines`.
   init(
-    launcher: any VMCommandLauncher, machineLauncher: any MachineCommandLauncher = GatedMachineLauncher(),
+    launcher: any VMCommandLauncher,
+    machineLauncher: any MachineCommandLauncher = GatedMachineLauncher(),
     foreignCommandIsRunning: Bool = false, updateHold: Duration = .seconds(30)
   ) {
     let foreignMachines = foreignMachines
@@ -72,8 +73,8 @@ private func makeClient(
 ) -> AgentClient {
   AgentClient(
     makeConnection: { NSXPCConnection(listenerEndpoint: endpoint) },
-    registration: { registration },
-    acceptTimeout: acceptTimeout)
+    acceptTimeout: acceptTimeout, expectedBuild: nil,
+    registrar: FakeRegistrar(registration).registrar)
 }
 
 private func waitForFile(_ path: String, timeout: Duration = .seconds(10)) async -> Bool {
@@ -118,6 +119,8 @@ private final class ScriptedAgent: NSObject, NSXPCListenerDelegate, ColimaAgentP
     lock.withLock { self.connection = connection }
     return true
   }
+
+  func identify(reply: @escaping @Sendable (String?) -> Void) { reply(nil) }
 
   func hello(reply: @escaping @Sendable (Int) -> Void) {
     guard behavior != .silent else { return }
@@ -381,16 +384,17 @@ struct AgentXPCTests {
 
     #expect(
       await collectEvents(await client.run(.start)) == [
-        .launchFailed(reason: AgentMessages.helperStopped)
+        .launchFailed(reason: AgentMessages.helperUnreachable)
       ])
   }
 
   @Test func anAgentOfAnotherVersionIsRefused() async {
     let agent = ScriptedAgent(.wrongVersion)
 
-    let events = await collectEvents(await makeClient(endpoint: agent.listener.endpoint).run(.start))
+    let events = await collectEvents(
+      await makeClient(endpoint: agent.listener.endpoint).run(.start))
 
-    #expect(events == [.launchFailed(reason: AgentMessages.versionMismatch)])
+    #expect(events == [.launchFailed(reason: AgentMessages.staleHelper)])
   }
 
   @Test func noAnswerToStartEndsTheRunAsUnknown() async {
@@ -416,7 +420,8 @@ struct AgentXPCTests {
   @Test func anExitFollowedByADisconnectIsReportedOnce() async {
     let agent = ScriptedAgent(.exitThenDisconnect)
 
-    let events = await collectEvents(await makeClient(endpoint: agent.listener.endpoint).run(.start))
+    let events = await collectEvents(
+      await makeClient(endpoint: agent.listener.endpoint).run(.start))
 
     #expect(events == [.exited(code: 0)])
   }

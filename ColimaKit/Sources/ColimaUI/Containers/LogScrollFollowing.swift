@@ -62,7 +62,9 @@ struct LogTailFollowing<Trigger: Equatable>: ViewModifier {
       .onScrollPhaseChange { _, phase in
         isUserScrolling = phase == .interacting || phase == .decelerating
       }
-      .onScrollGeometryChange(for: LogScrollMetrics.self) { LogScrollMetrics($0) } action: { old, new in
+      .onScrollGeometryChange(for: LogScrollMetrics.self) {
+        LogScrollMetrics($0)
+      } action: { old, new in
         guard isUserScrolling else { return }
         isPinnedToBottom = LogFollowRule.isPinned(was: isPinnedToBottom, from: old, to: new)
       }

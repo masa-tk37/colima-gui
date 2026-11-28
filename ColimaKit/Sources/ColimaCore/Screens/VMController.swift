@@ -26,7 +26,8 @@ public enum DockerAvailability: Sendable, Equatable {
 @MainActor @Observable
 public final class VMController {
   public internal(set) var toolchain: ToolchainStatus?
-  public internal(set) var observation: VMObservation = .unknown(reason: String(localized: "Not observed yet", bundle: #bundle))
+  public internal(set) var observation: VMObservation = .unknown(
+    reason: String(localized: "Not observed yet", bundle: #bundle))
   /// Non-`nil` is the operation slot: a second VM operation is refused while it is set.
   public internal(set) var activeOperation: VMOperationProgress?
   public internal(set) var lastFailure: VMOperationFailure?

@@ -13,6 +13,7 @@ public struct OperationFailureView: View {
   }
 
   public var body: some View {
+    let reason = failure.cause.message
     GroupBox {
       VStack(alignment: .leading, spacing: 8) {
         HStack(alignment: .firstTextBaseline) {
@@ -25,41 +26,27 @@ public struct OperationFailureView: View {
           }
           if let onDismiss {
             Spacer()
-            Button(LocalizedStringResource("Dismiss failure", bundle: #bundle), systemImage: "xmark", action: onDismiss)
-              .labelStyle(.iconOnly)
-              .buttonStyle(.borderless)
-              .help(LocalizedStringResource("Dismiss failure", bundle: #bundle))
+            Button(
+              LocalizedStringResource("Dismiss failure", bundle: #bundle), systemImage: "xmark",
+              action: onDismiss
+            )
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .help(LocalizedStringResource("Dismiss failure", bundle: #bundle))
           }
         }
-        LabeledContent(LocalizedStringResource("Stage", bundle: #bundle), value: failure.stage.label)
-        LabeledContent(LocalizedStringResource("Cause", bundle: #bundle)) {
-          Text(failure.cause.message)
-            .multilineTextAlignment(.trailing)
-            .fixedSize(horizontal: false, vertical: true)
+        LabeledContent(
+          LocalizedStringResource("Stage", bundle: #bundle), value: failure.stage.label)
+        Text(verbatim: reason)
+          .multilineTextAlignment(.leading)
+          .lineLimit(2)
+        HStack {
+          ShowOperationLogButton()
+          ErrorDetailsButton(reason: reason, output: failure.outputTail)
         }
-        if !failure.outputTail.isEmpty {
-          FailureOutput(lines: failure.outputTail)
-        }
-        ShowOperationLogButton()
       }
     }
     .accessibilityElement(children: .contain)
-  }
-}
-
-private struct FailureOutput: View {
-  let lines: [String]
-
-  var body: some View {
-    GroupBox(LocalizedStringResource("End of output", bundle: #bundle)) {
-      ScrollView {
-        Text(lines.joined(separator: "\n"))
-          .font(.callout.monospaced())
-          .textSelection(.enabled)
-          .frame(maxWidth: .infinity, alignment: .leading)
-      }
-      .frame(maxHeight: 160)
-    }
   }
 }
 
@@ -72,7 +59,8 @@ extension VMFailureCause {
       reason
     case .missingExecutables(let type, let missing):
       String(
-        localized: "Required executables for \(type.rawValue) were not found: \(missing.joined(separator: ", "))",
+        localized:
+          "Required executables for \(type.rawValue) were not found: \(missing.joined(separator: ", "))",
         bundle: #bundle)
     case .stillPresentAfterDelete:
       String(localized: "The VM still exists after deletion", bundle: #bundle)

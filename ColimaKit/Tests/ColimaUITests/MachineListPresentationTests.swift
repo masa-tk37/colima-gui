@@ -9,7 +9,8 @@ import Testing
 struct MachineListPresentationTests {
   private typealias Data = PreviewMachineData
 
-  private func controller(_ scenario: MachineControllerPreviews.Scenario) async -> MachineController {
+  private func controller(_ scenario: MachineControllerPreviews.Scenario) async -> MachineController
+  {
     await MachineControllerPreviews.make(scenario).controller
   }
 
@@ -17,7 +18,9 @@ struct MachineListPresentationTests {
     try #require(controller.rows().first { $0.name == name })
   }
 
-  private func actions(_ name: MachineName, in controller: MachineController) throws -> MachineRowActionState {
+  private func actions(_ name: MachineName, in controller: MachineController) throws
+    -> MachineRowActionState
+  {
     MachineRowActionState(row: try row(name, in: controller), controller: controller)
   }
 
@@ -48,7 +51,9 @@ struct MachineListPresentationTests {
   }
 
   @Test func theListWithNoReadFailureHasNoBanner() async {
-    for scenario in [MachineControllerPreviews.Scenario.noMachines, .limactlMissing, .mixed, .creating] {
+    for scenario in [
+      MachineControllerPreviews.Scenario.noMachines, .limactlMissing, .mixed, .creating,
+    ] {
       #expect(MachineListPresentation(controller: await controller(scenario)).readFailure == nil)
     }
   }
@@ -62,7 +67,9 @@ struct MachineListPresentationTests {
 
   @Test func aFailedReadKeepsTheLastListBelowTheBanner() async {
     let scene = await MachineControllerPreviews.make(.mixed)
-    scene.cli.configure { $0.listing = .failure(.nonZeroExit(code: 2, output: ["first", "second"])) }
+    scene.cli.configure {
+      $0.listing = .failure(.nonZeroExit(code: 2, output: ["first", "second"]))
+    }
     await scene.controller.refreshNow()
 
     let shown = MachineListPresentation(controller: scene.controller)
@@ -76,7 +83,10 @@ struct MachineListPresentationTests {
       toolchain: .found(path: "/opt/homebrew/bin/limactl"), listing: nil,
       listError: .launchFailed(reason: "posix_spawn: Permission denied"), rows: [])
     #expect(shown.screen == .readFailedWithoutList)
-    #expect(shown.readFailure == MachineListPresentation.ReadFailure(summary: nil, output: ["posix_spawn: Permission denied"]))
+    #expect(
+      shown.readFailure
+        == MachineListPresentation.ReadFailure(
+          summary: nil, output: ["posix_spawn: Permission denied"]))
   }
 
   @Test func aMissingLimactlWinsOverAListReadBefore() async {
@@ -116,12 +126,16 @@ struct MachineListPresentationTests {
   @Test func aCreatingRowWithNoInstanceShowsPlaceholdersNotZeros() async throws {
     let creating = MachineRowCells(row: try row(Data.creating, in: await controller(.creating)))
     #expect(creating.name == "fresh")
-    #expect([creating.distribution, creating.cpu, creating.memory, creating.disk] == Array(repeating: "—", count: 4))
+    #expect(
+      [creating.distribution, creating.cpu, creating.memory, creating.disk]
+        == Array(repeating: "—", count: 4))
   }
 
   @Test func aBrokenRowShowsPlaceholdersNotZeros() async throws {
     let broken = MachineRowCells(row: try row(Data.broken, in: await controller(.brokenRow)))
-    #expect([broken.distribution, broken.cpu, broken.memory, broken.disk] == Array(repeating: "—", count: 4))
+    #expect(
+      [broken.distribution, broken.cpu, broken.memory, broken.disk]
+        == Array(repeating: "—", count: 4))
     #expect(broken.state.tone == .attention)
   }
 
@@ -225,18 +239,23 @@ struct MachineListPresentationTests {
 
   @Test func aSelectionThatStillExistsStaysWhenRowsChange() async throws {
     let rows = await controller(.mixed).rows()
-    #expect(MachineListPresentation.selection(Data.running.key, afterRows: rows, become: rows) == Data.running.key)
+    #expect(
+      MachineListPresentation.selection(Data.running.key, afterRows: rows, become: rows)
+        == Data.running.key)
   }
 
   @Test func aSelectionWhoseRowVanishedIsCleared() async throws {
     let before = await controller(.creating).rows()
     let after = await controller(.createCancelled).rows()
-    #expect(MachineListPresentation.selection(Data.creating.key, afterRows: before, become: after) == nil)
+    #expect(
+      MachineListPresentation.selection(Data.creating.key, afterRows: before, become: after) == nil)
   }
 
   @Test func creatingRowsThatWereAlreadyThereDoNotStealTheSelection() async throws {
     let rows = await controller(.creating).rows()
-    #expect(MachineListPresentation.selection(Data.running.key, afterRows: rows, become: rows) == Data.running.key)
+    #expect(
+      MachineListPresentation.selection(Data.running.key, afterRows: rows, become: rows)
+        == Data.running.key)
   }
 
   // MARK: Detail pane
@@ -254,11 +273,15 @@ struct MachineListPresentationTests {
     #expect(
       MachineListPresentation.detail(for: broken, operationsAreEmpty: true)
         == .brokenErrors(Data.broken, errors))
-    #expect(MachineListPresentation.detail(for: broken, operationsAreEmpty: false) == .operations(Data.broken))
+    #expect(
+      MachineListPresentation.detail(for: broken, operationsAreEmpty: false)
+        == .operations(Data.broken))
   }
 
   @Test func anyOtherRowShowsTheOperationPanel() async throws {
     let running = try row(Data.running, in: await controller(.mixed))
-    #expect(MachineListPresentation.detail(for: running, operationsAreEmpty: true) == .operations(Data.running))
+    #expect(
+      MachineListPresentation.detail(for: running, operationsAreEmpty: true)
+        == .operations(Data.running))
   }
 }

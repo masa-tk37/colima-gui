@@ -16,7 +16,8 @@ public struct MachineFormInput: Sendable, Equatable {
   }
 
   public static func defaults(firstTemplateID: String?) -> MachineFormInput {
-    MachineFormInput(name: "", templateID: firstTemplateID, cpus: "2", memoryGiB: "4", diskGiB: "100")
+    MachineFormInput(
+      name: "", templateID: firstTemplateID, cpus: "2", memoryGiB: "4", diskGiB: "10")
   }
 }
 
@@ -25,12 +26,18 @@ public struct MachineEditInput: Sendable, Equatable {
   public var memoryGiB: String
   public var diskGiB: String
   public var mounts: [MachineMount]
+  /// Adds a vzNAT network to a machine that has none; the form offers no way to remove one.
+  public var addReachableNetwork: Bool
 
-  public init(cpus: String, memoryGiB: String, diskGiB: String, mounts: [MachineMount]) {
+  public init(
+    cpus: String, memoryGiB: String, diskGiB: String, mounts: [MachineMount],
+    addReachableNetwork: Bool = false
+  ) {
     self.cpus = cpus
     self.memoryGiB = memoryGiB
     self.diskGiB = diskGiB
     self.mounts = mounts
+    self.addReachableNetwork = addReachableNetwork
   }
 }
 
@@ -44,7 +51,8 @@ public struct MachineCreateContext: Sendable {
 
   public init(
     host: HostResources, homeDirectory: String, limaHomeUTF8Count: Int,
-    appMachineKeys: Set<MachineKey>, unownedMachineKeys: Set<MachineKey>, templates: [MachineTemplate]
+    appMachineKeys: Set<MachineKey>, unownedMachineKeys: Set<MachineKey>,
+    templates: [MachineTemplate]
   ) {
     self.host = host
     self.homeDirectory = homeDirectory

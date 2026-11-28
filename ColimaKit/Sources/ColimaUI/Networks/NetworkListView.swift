@@ -42,7 +42,9 @@ public struct NetworkListView: View {
             } description: {
               Text("Networks you create appear here.", bundle: #bundle)
             } actions: {
-              Button(LocalizedStringResource("Create network", bundle: #bundle)) { showsCreateSheet = true }
+              Button(LocalizedStringResource("Create network", bundle: #bundle)) {
+                showsCreateSheet = true
+              }
             }
           } else {
             table(rows)
@@ -95,9 +97,11 @@ public struct NetworkListView: View {
       if store.networks.isRefreshing {
         ProgressView().controlSize(.small)
       }
-      Button(LocalizedStringResource("Create", bundle: #bundle), systemImage: "plus") { showsCreateSheet = true }
-        .disabled(!controller.isDockerReady)
-        .help(LocalizedStringResource("Create network", bundle: #bundle))
+      Button(LocalizedStringResource("Create", bundle: #bundle), systemImage: "plus") {
+        showsCreateSheet = true
+      }
+      .disabled(!controller.isDockerReady)
+      .help(LocalizedStringResource("Create network", bundle: #bundle))
       if selectedSummary.map(store.canDelete) ?? true {
         Button(LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash") {
           if let summary = selectedSummary { store.requestDelete(summary) }
@@ -105,9 +109,13 @@ public struct NetworkListView: View {
         .disabled(isDeleteDisabled)
         .help(LocalizedStringResource("Delete the selected network", bundle: #bundle))
       }
-      Button(LocalizedStringResource("Delete unused", bundle: #bundle), systemImage: "xmark.bin") { Task { await requestPrune() } }
-        .disabled(store.isPruning || !controller.isDockerReady)
-        .help(LocalizedStringResource("Delete networks that no running container is connected to", bundle: #bundle))
+      Button(LocalizedStringResource("Delete unused", bundle: #bundle), systemImage: "xmark.bin") {
+        Task { await requestPrune() }
+      }
+      .disabled(store.isPruning || !controller.isDockerReady)
+      .help(
+        LocalizedStringResource(
+          "Delete networks that no running container is connected to", bundle: #bundle))
       Button(LocalizedStringResource("Refresh", bundle: #bundle), systemImage: "arrow.clockwise") {
         pruneRequestResult = nil
         Task { await store.refresh() }
@@ -166,14 +174,18 @@ public struct NetworkListView: View {
     .safeAreaBar(edge: .bottom) {
       ListSummaryBar(
         text: Text(
-          "\(rows.count) networks, \(rows.count { $0.deletableID == nil }) built in", bundle: #bundle))
+          "\(rows.count) networks, \(rows.count { $0.deletableID == nil }) built in",
+          bundle: #bundle))
     }
     .contextMenu(forSelectionType: NetworkID.self) { ids in
       if let id = ids.first, let summary = rows.first(where: { $0.id == id }),
         store.canDelete(summary)
       {
-        Button(LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash", role: .destructive) { store.requestDelete(summary) }
-          .disabled(store.removing.contains(summary.id) || store.isPruning)
+        Button(
+          LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash",
+          role: .destructive
+        ) { store.requestDelete(summary) }
+        .disabled(store.removing.contains(summary.id) || store.isPruning)
       }
     }
   }

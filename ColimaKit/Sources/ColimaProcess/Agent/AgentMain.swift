@@ -8,7 +8,10 @@ public enum AgentMain {
       vmLauncher: LocalVMCommandLauncher(),
       machineLauncher: LocalMachineCommandLauncher(),
       peerRequirement: appPeerRequirement,
-      foreignCommandIsRunning: foreignCommandIsRunning(for:)
+      foreignCommandIsRunning: foreignCommandIsRunning(for:),
+      colimaStart: { await ColimaServiceStart.live.route() },
+      // Read once at start: the app may be replaced in place later (see `identify`).
+      build: executableURL().flatMap(CodeSignature.cdhash(of:))
     )
     let listener = NSXPCListener(machServiceName: AgentXPC.serviceName)
     listener.delegate = service
@@ -29,12 +32,16 @@ public enum AgentMain {
   }
 
   /// launchd starts the agent with a bundle-relative argv[0], so the path comes from the kernel instead.
-  private static func enclosingAppURL() -> URL? {
+  private static func executableURL() -> URL? {
     var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
     guard proc_pidpath(getpid(), &buffer, UInt32(buffer.count)) > 0 else { return nil }
     let path = String(
       decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
-    let executable = URL(fileURLWithPath: path)
+    return URL(fileURLWithPath: path)
+  }
+
+  private static func enclosingAppURL() -> URL? {
+    guard let executable = executableURL() else { return nil }
     let app = executable.deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent()
     return app.pathExtension == "app" ? app : nil
@@ -54,7 +61,8 @@ public enum AgentMain {
   /// `ignoringCase` because instance names are case-insensitive on disk.
   @Sendable package static func machineCommandIsRunning(_ key: MachineKey) async -> Bool {
     await ForeignCommandCheck.isRunning(
-      matching: limactlPattern(instanceName: MachineName.instancePrefix + key.rawValue), ignoringCase: true)
+      matching: limactlPattern(instanceName: MachineName.instancePrefix + key.rawValue),
+      ignoringCase: true)
   }
 
   @Sendable package static func colimaCommandIsRunning() async -> Bool {

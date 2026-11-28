@@ -47,7 +47,7 @@ struct ColimaGUIApp: App {
     .restorationBehavior(.disabled)
 
     Settings {
-      AppSettingsView(terminal: assembly.terminal)
+      AppSettingsView(terminal: assembly.terminal, forceRefreshAgent: assembly.forceRefreshAgent)
     }
 
     MenuBarExtra {

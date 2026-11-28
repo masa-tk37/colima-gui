@@ -48,9 +48,11 @@ public struct MachineListView: View {
     .navigationTitle(LocalizedStringResource("Machines", bundle: #bundle))
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
-        Button(LocalizedStringResource("Create machine", bundle: #bundle), systemImage: "plus") { showsCreate = true }
-          .disabled(!presentation.canCreate)
-          .help(LocalizedStringResource("Create a Linux machine", bundle: #bundle))
+        Button(LocalizedStringResource("Create machine", bundle: #bundle), systemImage: "plus") {
+          showsCreate = true
+        }
+        .disabled(!presentation.canCreate)
+        .help(LocalizedStringResource("Create a Linux machine", bundle: #bundle))
       }
     }
     .task { await controller.monitor() }
@@ -71,7 +73,8 @@ public struct MachineListView: View {
       LimactlMissingView(searched: searched) { Task { await controller.refreshNow() } }
     case .noMachines:
       ContentUnavailableView {
-        Label(LocalizedStringResource("No machines", bundle: #bundle), systemImage: "desktopcomputer")
+        Label(
+          LocalizedStringResource("No machines", bundle: #bundle), systemImage: "desktopcomputer")
       } description: {
         Text("Linux machines you create appear here.", bundle: #bundle)
       } actions: {
@@ -96,7 +99,9 @@ public struct MachineListView: View {
           if controller.failures[row.id] != nil {
             Image(systemName: "exclamationmark.triangle.fill")
               .foregroundStyle(.orange)
-              .help(LocalizedStringResource("The last operation on this machine failed", bundle: #bundle))
+              .help(
+                LocalizedStringResource(
+                  "The last operation on this machine failed", bundle: #bundle))
           }
         }
       }
@@ -109,6 +114,11 @@ public struct MachineListView: View {
         Text(verbatim: MachineRowCells(row: row).distribution).lineLimit(1)
       }
       .width(min: 100, ideal: 150)
+      TableColumn(LocalizedStringResource("IP address", bundle: #bundle)) { row in
+        Text(verbatim: MachineRowCells(row: row).ipAddress).monospacedDigit().lineLimit(1)
+          .textSelection(.enabled)
+      }
+      .width(min: 90, ideal: 110)
       TableColumn(LocalizedStringResource("CPU", bundle: #bundle)) { row in
         Text(verbatim: MachineRowCells(row: row).cpu).monospacedDigit()
       }
@@ -122,14 +132,18 @@ public struct MachineListView: View {
       }
       .width(min: 70, ideal: 80)
       TableColumn(Text(verbatim: "")) { row in
-        MachineRowActions(name: row.name, state: MachineRowActionState(row: row, controller: controller), handlers: handlers)
+        MachineRowActions(
+          name: row.name, state: MachineRowActionState(row: row, controller: controller),
+          handlers: handlers)
       }
       .width(min: 170, ideal: 170)
     }
     .alternatingRowBackgrounds(.disabled)
     .contextMenu(forSelectionType: MachineKey.self) { keys in
       if let row = keys.first.flatMap({ MachineListPresentation.selectedRow($0, in: rows) }) {
-        MachineRowMenu(name: row.name, state: MachineRowActionState(row: row, controller: controller), handlers: handlers)
+        MachineRowMenu(
+          name: row.name, state: MachineRowActionState(row: row, controller: controller),
+          handlers: handlers)
       }
     }
     .frame(minHeight: 120)
@@ -151,7 +165,8 @@ public struct MachineListView: View {
   private func operationsAreEmpty(_ row: MachineRow?) -> Bool {
     guard let key = row?.id, let name = row?.name else { return true }
     return MachineOperationPresentation(
-      progress: controller.operations[key], record: controller.records[key], failure: controller.failures[key],
+      progress: controller.operations[key], record: controller.records[key],
+      failure: controller.failures[key],
       canCancel: controller.canCancelCreate(name)
     ).isEmpty
   }
@@ -166,7 +181,10 @@ public struct MachineListView: View {
         selection = name.key
         controller.stop(name)
       },
-      openShell: { name in Task { await terminal.openShell(for: name) } },
+      openShell: { name in
+        let home = controller.machines?.first { $0.name == name }?.guestHome
+        Task { await terminal.openShell(for: name, workdir: home) }
+      },
       edit: { editing = EditTarget(name: $0) },
       delete: { controller.requestDelete($0) },
       cancelCreate: { controller.cancelCreate($0) })
@@ -214,16 +232,10 @@ private struct MachineReadFailureBanner: View {
           Button(LocalizedStringResource("Retry", bundle: #bundle), action: retry)
         }
         if let summary = failure.summary {
-          Text(verbatim: summary).textSelection(.enabled)
+          Text(verbatim: summary).lineLimit(2)
         }
-        if !failure.output.isEmpty {
-          ScrollView {
-            Text(verbatim: failure.output.joined(separator: "\n"))
-              .font(.callout.monospaced())
-              .textSelection(.enabled)
-              .frame(maxWidth: .infinity, alignment: .leading)
-          }
-          .frame(maxHeight: 120)
+        if failure.summary != nil || !failure.output.isEmpty {
+          ErrorDetailsButton(reason: failure.summary, output: failure.output)
         }
       }
     }
@@ -238,7 +250,9 @@ private struct LimactlMissingView: View {
 
   var body: some View {
     ContentUnavailableView {
-      Label(LocalizedStringResource("limactl not found", bundle: #bundle), systemImage: "exclamationmark.triangle")
+      Label(
+        LocalizedStringResource("limactl not found", bundle: #bundle),
+        systemImage: "exclamationmark.triangle")
     } description: {
       VStack(spacing: 8) {
         Text("limactl was not found. Install Lima, then try again.", bundle: #bundle)

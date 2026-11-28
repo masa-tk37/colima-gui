@@ -27,7 +27,8 @@ struct MachineOperationPresentation: Equatable {
   var isEmpty: Bool { status == .idle }
 
   init(
-    progress: MachineOperationProgress?, record: MachineOperationRecord?, failure: MachineOperationFailure?,
+    progress: MachineOperationProgress?, record: MachineOperationRecord?,
+    failure: MachineOperationFailure?,
     canCancel: Bool
   ) {
     guard let progress else {
@@ -56,7 +57,9 @@ struct MachineOperationPresentation: Equatable {
     }
   }
 
-  private static func status(of record: MachineOperationRecord?, failure: MachineOperationFailure?) -> Status {
+  private static func status(of record: MachineOperationRecord?, failure: MachineOperationFailure?)
+    -> Status
+  {
     switch record?.outcome {
     case .succeeded?: .succeeded
     case .failed?: .failed
@@ -65,7 +68,9 @@ struct MachineOperationPresentation: Equatable {
     }
   }
 
-  private static func cancelControl(for progress: MachineOperationProgress, canCancel: Bool) -> CancelControl {
+  private static func cancelControl(for progress: MachineOperationProgress, canCancel: Bool)
+    -> CancelControl
+  {
     guard progress.kind == .create else { return .hidden }
     if progress.cancelRequested { return .requested }
     return canCancel ? .enabled : .disabled

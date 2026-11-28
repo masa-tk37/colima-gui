@@ -5,7 +5,7 @@ package enum AgentXPC {
   package static let plistName = "cc.tk37.ColimaGUI.agent.plist"
   package static let appIdentifier = "cc.tk37.ColimaGUI"
   /// Bumped whenever a message below changes shape, so a stale agent is detected instead of misread.
-  package static let protocolVersion = 2
+  package static let protocolVersion = 3
 }
 
 package enum AgentStartReply: Int, Sendable {
@@ -18,6 +18,9 @@ package enum AgentStartReply: Int, Sendable {
 @objc package protocol ColimaAgentProtocol {
   /// Has no side effect; replies with the agent's `AgentXPC.protocolVersion`.
   func hello(reply: @escaping @Sendable (Int) -> Void)
+  /// Replies with the cdhash of the agent's executable as it was when the process started, so an agent left running
+  /// after its app was replaced in place still names its own build; `nil` when it could not be read.
+  func identify(reply: @escaping @Sendable (String?) -> Void)
   /// `command` is a JSON-encoded `AgentCommand`; replies with an `AgentStartReply` raw value.
   func start(runID: UUID, command: Data, reply: @escaping @Sendable (Int) -> Void)
   /// Replies whether a running child was signaled.

@@ -9,7 +9,8 @@ import Testing
 struct MachinePreviewScenarioTests {
   private typealias Data = PreviewMachineData
 
-  private func controller(_ scenario: MachineControllerPreviews.Scenario) async -> MachineController {
+  private func controller(_ scenario: MachineControllerPreviews.Scenario) async -> MachineController
+  {
     await MachineControllerPreviews.make(scenario).controller
   }
 

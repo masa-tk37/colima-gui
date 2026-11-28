@@ -75,7 +75,8 @@ private struct FakeLimactl {
     agent: any MachineAgent = FakeMachineAgent(), readTimeout: Duration = .seconds(30)
   ) -> LimaCommandLine {
     LimaCommandLine(
-      invocation: LimaInvocation(homebrewDirectory: bin.directory.path, homeDirectory: bin.directory.path),
+      invocation: LimaInvocation(
+        homebrewDirectory: bin.directory.path, homeDirectory: bin.directory.path),
       runner: ProcessRunner(pipeEOFGrace: .milliseconds(500), killGrace: .seconds(2)),
       agent: agent, readTimeout: readTimeout)
   }
@@ -109,7 +110,8 @@ struct LimaCommandLineTests {
     let fake = try FakeLimactl()
     defer { fake.remove() }
     try fake.install("exit 0")
-    try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: fake.limactlPath)
+    try FileManager.default.setAttributes(
+      [.posixPermissions: 0o644], ofItemAtPath: fake.limactlPath)
 
     #expect(await fake.commandLine().preflight() == .missing(searched: [fake.limactlPath]))
   }
@@ -157,15 +159,18 @@ struct LimaCommandLineTests {
 
     let listing = try await fake.commandLine().listInstances()
 
-    let log = try String(contentsOf: fake.log, encoding: .utf8).split(separator: "\n").map(String.init)
-    let workingDirectory = try #require(realpath(fake.home + "/.colima-gui", nil).map { pointer in
-      defer { free(pointer) }
-      return String(cString: pointer)
-    })
+    let log = try String(contentsOf: fake.log, encoding: .utf8).split(separator: "\n").map(
+      String.init)
+    let workingDirectory = try #require(
+      realpath(fake.home + "/.colima-gui", nil).map { pointer in
+        defer { free(pointer) }
+        return String(cString: pointer)
+      })
     #expect(log == ["list --json", "LIMA_HOME=\(fake.home)/.lima", "PWD=\(workingDirectory)"])
     #expect(listing.machines.map(\.name.instanceName) == ["cg-dev"])
     #expect(listing.machines.first?.runState == .running)
-    #expect(listing.unownedMachineKeys == [try #require(MachineKey(unownedInstanceName: "cg-theirs"))])
+    #expect(
+      listing.unownedMachineKeys == [try #require(MachineKey(unownedInstanceName: "cg-theirs"))])
   }
 
   @Test func listInstancesWithEmptyOutputAndZeroExitIsAnEmptyListing() async throws {
@@ -203,7 +208,9 @@ struct LimaCommandLineTests {
     let fake = try FakeLimactl()
     defer { fake.remove() }
 
-    await #expect(throws: LimaCLIError.limactlMissing) { try await fake.commandLine().listInstances() }
+    await #expect(throws: LimaCLIError.limactlMissing) {
+      try await fake.commandLine().listInstances()
+    }
   }
 
   @Test func listInstancesMapsLaunchFailure() async throws {
@@ -211,7 +218,9 @@ struct LimaCommandLineTests {
     defer { fake.remove() }
     try fake.bin.install("limactl", script: "#!/nonexistent/interpreter\n")
 
-    let error = await #expect(throws: LimaCLIError.self) { try await fake.commandLine().listInstances() }
+    let error = await #expect(throws: LimaCLIError.self) {
+      try await fake.commandLine().listInstances()
+    }
     guard case .launchFailed = error else {
       Issue.record("expected launchFailed, got \(String(describing: error))")
       return
@@ -230,7 +239,9 @@ struct LimaCommandLineTests {
 
     await #expect(throws: LimaCLIError.cancelled) { try await task.value }
     let pid = try #require(
-      Int32(try String(contentsOf: fake.log, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+      Int32(
+        try String(contentsOf: fake.log, encoding: .utf8).trimmingCharacters(
+          in: .whitespacesAndNewlines)))
     var gone = false
     for _ in 0..<100 where !gone {
       gone = kill(pid, 0) != 0
@@ -257,7 +268,9 @@ struct LimaCommandLineTests {
   @Test func listTemplatesThrowsLimactlMissingAndKeepsNonZeroOutput() async throws {
     let fake = try FakeLimactl()
     defer { fake.remove() }
-    await #expect(throws: LimaCLIError.limactlMissing) { try await fake.commandLine().listTemplates() }
+    await #expect(throws: LimaCLIError.limactlMissing) {
+      try await fake.commandLine().listTemplates()
+    }
 
     try fake.install("echo 'bad templates' >&2; exit 2")
     await #expect(throws: LimaCLIError.nonZeroExit(code: 2, output: ["bad templates"])) {

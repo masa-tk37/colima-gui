@@ -15,5 +15,7 @@ public protocol TerminalLauncher: Sendable {
   func availability(of choice: TerminalChoice) async -> TerminalAvailability
   /// `nil` when the URL is not an application bundle.
   func application(at url: URL) async -> CustomTerminalApp?
-  func openShell(for name: MachineName, in choice: TerminalChoice) async -> Result<Void, ShellLaunchError>
+  /// `nil` leaves the starting directory to Lima.
+  func openShell(for name: MachineName, workdir: String?, in choice: TerminalChoice) async
+    -> Result<Void, ShellLaunchError>
 }

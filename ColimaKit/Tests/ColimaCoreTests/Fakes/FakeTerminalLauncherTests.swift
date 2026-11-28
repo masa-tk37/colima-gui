@@ -5,7 +5,8 @@ import Testing
 @testable import ColimaCore
 
 private let dev = MachineName(instanceName: "cg-dev")!
-private let iterm = CustomTerminalApp(path: "/Applications/iTerm.app", bundleIdentifier: "com.googlecode.iterm2", displayName: "iTerm")
+private let iterm = CustomTerminalApp(
+  path: "/Applications/iTerm.app", bundleIdentifier: "com.googlecode.iterm2", displayName: "iTerm")
 
 private func failure(_ result: Result<Void, ShellLaunchError>) -> ShellLaunchError? {
   if case .failure(let error) = result { return error }
@@ -17,9 +18,12 @@ private func failure(_ result: Result<Void, ShellLaunchError>) -> ShellLaunchErr
   let url = URL(filePath: "/Applications/iTerm.app")
   _ = await launcher.availability(of: .ghostty)
   _ = await launcher.application(at: url)
-  _ = await launcher.openShell(for: dev, in: .terminal)
+  _ = await launcher.openShell(for: dev, workdir: nil, in: .terminal)
 
-  #expect(launcher.calls == [.availability(.ghostty), .application(url), .openShell(dev, .terminal)])
+  #expect(
+    launcher.calls == [
+      .availability(.ghostty), .application(url), .openShell(dev, workdir: nil, .terminal),
+    ])
 }
 
 @Test func terminalLauncherAvailabilityDefaultsToAvailableAndIsConfigurablePerChoice() async {
@@ -48,21 +52,29 @@ private func failure(_ result: Result<Void, ShellLaunchError>) -> ShellLaunchErr
 
 @Test func terminalLauncherOpenShellSucceedsByDefault() async {
   let launcher = FakeTerminalLauncher()
-  #expect(failure(await launcher.openShell(for: dev, in: .ghostty)) == nil)
+  #expect(failure(await launcher.openShell(for: dev, workdir: nil, in: .ghostty)) == nil)
 }
 
 @Test func terminalLauncherOpenShellReturnsEachFailureKindThenRepeatsTheLast() async {
   let launcher = FakeTerminalLauncher()
   launcher.configure {
     $0.openShell = [
-      .failure(.applicationNotFound), .failure(.automationDenied), .failure(.failed(detail: "boom")),
+      .failure(.applicationNotFound), .failure(.automationDenied),
+      .failure(.failed(detail: "boom")),
     ]
   }
 
-  #expect(failure(await launcher.openShell(for: dev, in: .terminal)) == .applicationNotFound)
-  #expect(failure(await launcher.openShell(for: dev, in: .terminal)) == .automationDenied)
-  #expect(failure(await launcher.openShell(for: dev, in: .terminal)) == .failed(detail: "boom"))
-  #expect(failure(await launcher.openShell(for: dev, in: .terminal)) == .failed(detail: "boom"))
+  #expect(
+    failure(await launcher.openShell(for: dev, workdir: nil, in: .terminal)) == .applicationNotFound
+  )
+  #expect(
+    failure(await launcher.openShell(for: dev, workdir: nil, in: .terminal)) == .automationDenied)
+  #expect(
+    failure(await launcher.openShell(for: dev, workdir: nil, in: .terminal))
+      == .failed(detail: "boom"))
+  #expect(
+    failure(await launcher.openShell(for: dev, workdir: nil, in: .terminal))
+      == .failed(detail: "boom"))
 }
 
 @Test func terminalLauncherHooksRunBeforeEachCallReturns() async {
@@ -74,7 +86,7 @@ private func failure(_ result: Result<Void, ShellLaunchError>) -> ShellLaunchErr
   }
 
   _ = await launcher.availability(of: .terminal)
-  _ = await launcher.openShell(for: dev, in: .terminal)
+  _ = await launcher.openShell(for: dev, workdir: nil, in: .terminal)
 
   #expect(hits.withLock { $0 } == ["availability", "openShell"])
 }

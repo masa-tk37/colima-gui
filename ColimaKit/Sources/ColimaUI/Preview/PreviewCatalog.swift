@@ -57,7 +57,8 @@
     PreviewHost {
       await VMControllerPreviews.make(.startingAbortable)
     } content: { scene in
-      PreviewStateSummary(title: "VM operation in progress (abort available)", lines: describe(scene.controller))
+      PreviewStateSummary(
+        title: "VM operation in progress (abort available)", lines: describe(scene.controller))
     }
   }
 

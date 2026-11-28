@@ -306,7 +306,8 @@ struct VolumeStoreTests {
         ConfirmationItemGroup(title: "Named volumes", items: ["n1", "n2"]),
       ])
     #expect(request.message.contains("Named volumes are deleted too"))
-    #expect(request.message.contains("`docker volume prune` deletes only anonymous volumes by default"))
+    #expect(
+      request.message.contains("`docker volume prune` deletes only anonymous volumes by default"))
     #expect(request.message.contains("cannot be recovered"))
     let estimate = ByteCountFormatter.string(fromByteCount: 3_500_000, countStyle: .file)
     #expect(request.message.contains(estimate))

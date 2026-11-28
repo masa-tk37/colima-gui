@@ -18,7 +18,15 @@ struct MachineCommandCodableTests {
           name: name, template: MachineTemplate(id: "ubuntu-24.04")!,
           resources: MachineResources(cpus: 2, memoryGiB: 4.5, diskGiB: 100), mounts: mounts)),
       .start(name), .stop(name), .delete(name),
-      .edit(name, MachineEditSpec(resources: MachineResources(cpus: 4, memoryGiB: 8, diskGiB: 120), mounts: mounts)),
+      .edit(
+        name,
+        MachineEditSpec(
+          resources: MachineResources(cpus: 4, memoryGiB: 8, diskGiB: 120), mounts: mounts)),
+      .edit(
+        name,
+        MachineEditSpec(
+          resources: MachineResources(cpus: 4, memoryGiB: 8, diskGiB: 120), mounts: mounts,
+          addReachableNetwork: true)),
     ]
   }
 
@@ -77,7 +85,7 @@ struct MachineCommandCodableTests {
     cpus: String = "2", memory: String = "4", disk: String = "100",
     mounts: String = #"[{"path":"/Users/masahiro","writable":true}]"#
   ) -> String {
-    #"{"kind":"edit","name":"dev","cpus":\#(cpus),"memoryGiB":\#(memory),"diskGiB":\#(disk),"mounts":\#(mounts)}"#
+    #"{"kind":"edit","name":"dev","cpus":\#(cpus),"memoryGiB":\#(memory),"diskGiB":\#(disk),"mounts":\#(mounts),"addReachableNetwork":false}"#
   }
 
   @Test func theWellFormedFixturesDecode() throws {
@@ -85,14 +93,21 @@ struct MachineCommandCodableTests {
     _ = try decode(edit())
   }
 
-  @Test(arguments: ["alpine-iso", "ubuntu-lts", "default", "experimental/foo", "docker", "", "template:ubuntu", "Ubuntu"])
+  @Test(arguments: [
+    "alpine-iso", "ubuntu-lts", "default", "experimental/foo", "docker", "", "template:ubuntu",
+    "Ubuntu",
+  ])
   func aTemplateOutsideTheAllowListIsRejected(template: String) {
     #expect(throws: DecodingError.self) { try decode(create(template: template)) }
   }
 
-  @Test(arguments: [("0", "4", "100"), ("-1", "4", "100"), ("2", "0", "100"), ("2", "0.5", "100"), ("2", "4", "0")])
+  @Test(arguments: [
+    ("0", "4", "100"), ("-1", "4", "100"), ("2", "0", "100"), ("2", "0.5", "100"), ("2", "4", "0"),
+  ])
   func resourcesBelowOneAreRejected(cpus: String, memory: String, disk: String) {
-    #expect(throws: DecodingError.self) { try decode(create(cpus: cpus, memory: memory, disk: disk)) }
+    #expect(throws: DecodingError.self) {
+      try decode(create(cpus: cpus, memory: memory, disk: disk))
+    }
     #expect(throws: DecodingError.self) { try decode(edit(cpus: cpus, memory: memory, disk: disk)) }
   }
 
@@ -101,7 +116,9 @@ struct MachineCommandCodableTests {
     let decoder = JSONDecoder()
     decoder.nonConformingFloatDecodingStrategy = .convertFromString(
       positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
-    #expect(throws: DecodingError.self) { try decoder.decode(MachineCommand.self, from: Data(json.utf8)) }
+    #expect(throws: DecodingError.self) {
+      try decoder.decode(MachineCommand.self, from: Data(json.utf8))
+    }
   }
 
   @Test(arguments: [
@@ -119,7 +136,9 @@ struct MachineCommandCodableTests {
   }
 
   @Test func aMissingFieldIsRejected() {
-    #expect(throws: DecodingError.self) { try decode(#"{"kind":"create","name":"dev","template":"ubuntu"}"#) }
+    #expect(throws: DecodingError.self) {
+      try decode(#"{"kind":"create","name":"dev","template":"ubuntu"}"#)
+    }
     #expect(throws: DecodingError.self) { try decode(#"{"kind":"edit","name":"dev","cpus":2}"#) }
   }
 }

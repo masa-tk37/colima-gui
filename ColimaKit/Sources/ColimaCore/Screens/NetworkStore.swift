@@ -141,7 +141,9 @@ public final class NetworkStore {
     pendingConfirmation = ConfirmationRequest(
       intent: .deleteNetwork(deletable),
       title: String(localized: "Delete the network “\(summary.name)”?", bundle: #bundle),
-      message: String(localized: "The network is deleted. A network with connected containers cannot be deleted.", bundle: #bundle),
+      message: String(
+        localized: "The network is deleted. A network with connected containers cannot be deleted.",
+        bundle: #bundle),
       item: summary.name,
       confirmLabel: String(localized: "Delete", bundle: #bundle)
     )
@@ -178,7 +180,9 @@ public final class NetworkStore {
     guard !removing.contains(deletable.id) else {
       ColimaLog.docker.info("network deletion discarded: the network is already being removed")
       return .rejectedBusy(
-        reason: String(localized: "This network is already being deleted, so the deletion was not performed.", bundle: #bundle))
+        reason: String(
+          localized: "This network is already being deleted, so the deletion was not performed.",
+          bundle: #bundle))
     }
 
     removing.insert(deletable.id)

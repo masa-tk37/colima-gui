@@ -50,7 +50,8 @@ struct MachineOperationPresentationTests {
 
   @Test func aCreateThatCannotBeStoppedYetDisablesCancel() {
     let progress = MachineOperationProgress(kind: .create, origin: .thisSession(startedAt: Date()))
-    let shown = MachineOperationPresentation(progress: progress, record: nil, failure: nil, canCancel: false)
+    let shown = MachineOperationPresentation(
+      progress: progress, record: nil, failure: nil, canCancel: false)
     #expect(shown.cancel == .disabled)
   }
 
@@ -68,7 +69,8 @@ struct MachineOperationPresentationTests {
     let controller = await MachineControllerPreviews.make(.startFailed).controller
     controller.dismissFailure(for: Data.stopped)
     let shown = MachineOperationPresentation(
-      progress: controller.operations[Data.stopped.key], record: controller.records[Data.stopped.key],
+      progress: controller.operations[Data.stopped.key],
+      record: controller.records[Data.stopped.key],
       failure: controller.failures[Data.stopped.key], canCancel: false)
     #expect(shown.status == .failed)
     #expect(!shown.showsFailure)
@@ -79,7 +81,9 @@ struct MachineOperationPresentationTests {
     let shown = await presentation(.startFailed, Data.stopped)
     let start = try #require(shown.startedAt)
     let end = try #require(shown.endedAt)
-    #expect(shown.elapsedSeconds(at: end.addingTimeInterval(600)) == max(0, Int(end.timeIntervalSince(start))))
+    #expect(
+      shown.elapsedSeconds(at: end.addingTimeInterval(600))
+        == max(0, Int(end.timeIntervalSince(start))))
   }
 
   @Test func anEarlierSessionOperationHasNoOutputAndExplainsWhy() async {
@@ -116,7 +120,9 @@ struct MachineOperationPresentationTests {
     #expect(running.elapsedSeconds(at: start.addingTimeInterval(-5)) == 0)
   }
 
-  @Test(arguments: [(0, "0:00"), (75, "1:15"), (3_599, "59:59"), (3_600, "1:00:00"), (3_725, "1:02:05")])
+  @Test(arguments: [
+    (0, "0:00"), (75, "1:15"), (3_599, "59:59"), (3_600, "1:00:00"), (3_725, "1:02:05"),
+  ])
   func theClockShowsMinutesAndAddsHoursFromOneHour(seconds: Int, text: String) {
     #expect(OperationClock.text(seconds: seconds) == text)
   }

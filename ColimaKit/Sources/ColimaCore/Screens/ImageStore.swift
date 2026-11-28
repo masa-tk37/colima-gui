@@ -56,9 +56,15 @@ public final class ImageStore {
     let message: String =
       switch reference {
       case .tag:
-        String(localized: "This tag is deleted. If no other tags remain, the image itself is deleted too and this cannot be undone. An image in use by a container cannot be deleted.", bundle: #bundle)
+        String(
+          localized:
+            "This tag is deleted. If no other tags remain, the image itself is deleted too and this cannot be undone. An image in use by a container cannot be deleted.",
+          bundle: #bundle)
       case .imageID:
-        String(localized: "The image itself is deleted and this cannot be undone. An image in use by a container cannot be deleted.", bundle: #bundle)
+        String(
+          localized:
+            "The image itself is deleted and this cannot be undone. An image in use by a container cannot be deleted.",
+          bundle: #bundle)
       }
     pendingConfirmation = ConfirmationRequest(
       intent: .deleteImage(reference),

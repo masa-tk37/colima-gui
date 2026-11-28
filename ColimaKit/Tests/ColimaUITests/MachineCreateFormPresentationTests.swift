@@ -25,7 +25,7 @@ struct MachineCreateFormPresentationTests {
     let form = MachineCreateFormPresentation()
     #expect(form.templates == .loading)
     #expect(form.input == MachineFormInput.defaults(firstTemplateID: nil))
-    #expect(form.input.cpus == "2" && form.input.memoryGiB == "4")
+    #expect(form.input.cpus == "2" && form.input.memoryGiB == "4" && form.input.diskGiB == "10")
     #expect(!form.canSubmit)
   }
 
@@ -113,13 +113,16 @@ struct MachineCreateFormPresentationTests {
   // MARK: Errors under their fields
 
   private func failure(_ errors: (MachineField, String)...) -> MachineCreateOutcome {
-    .invalid(MachineValidationFailure(fields: errors.map { MachineFieldError(field: $0.0, message: $0.1) }))
+    .invalid(
+      MachineValidationFailure(fields: errors.map { MachineFieldError(field: $0.0, message: $0.1) })
+    )
   }
 
   @Test func eachErrorAppearsOnlyUnderItsOwnField() {
     var form = loaded("ubuntu")
     let closes = form.apply(
-      failure((.name, "Enter a name."), (.cpu, "bad cpu"), (.disk, "bad disk 1"), (.disk, "bad disk 2")),
+      failure(
+        (.name, "Enter a name."), (.cpu, "bad cpu"), (.disk, "bad disk 1"), (.disk, "bad disk 2")),
       submitted: form.input)
     #expect(!closes)
     #expect(form.errors(for: .name) == ["Enter a name."])
@@ -203,7 +206,7 @@ struct MachineCreateFormPresentationTests {
     form.load(await controller.availableTemplates())
     #expect(form.offeredTemplates == Data.templates)
     #expect(form.input.templateID == "ubuntu")
-    #expect(form.input.cpus == "2" && form.input.memoryGiB == "4")
+    #expect(form.input.cpus == "2" && form.input.memoryGiB == "4" && form.input.diskGiB == "10")
   }
 
   @Test func anExistingNameShowsUnderTheNameField() async {
@@ -213,7 +216,9 @@ struct MachineCreateFormPresentationTests {
       return
     }
     #expect(form.errors(for: .name).count == 1)
-    #expect(form.errors(for: .cpu).isEmpty && form.errors(for: .memory).isEmpty && form.errors(for: .disk).isEmpty)
+    #expect(
+      form.errors(for: .cpu).isEmpty && form.errors(for: .memory).isEmpty
+        && form.errors(for: .disk).isEmpty)
   }
 
   @Test func theDefaultVMNameShowsUnderTheNameField() async {

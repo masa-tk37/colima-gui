@@ -21,7 +21,8 @@ public struct HostResources: Sendable, Equatable {
   public static let current: HostResources = {
     let info = ProcessInfo.processInfo
     let home = URL(filePath: NSHomeDirectory(), directoryHint: .isDirectory)
-    let volumeBytes = (try? home.resourceValues(forKeys: [.volumeTotalCapacityKey]))?.volumeTotalCapacity ?? 0
+    let volumeBytes =
+      (try? home.resourceValues(forKeys: [.volumeTotalCapacityKey]))?.volumeTotalCapacity ?? 0
     return HostResources(
       cpus: info.activeProcessorCount,
       memoryBytes: Int64(clamping: info.physicalMemory),

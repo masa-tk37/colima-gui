@@ -16,6 +16,8 @@ public final class MachineController {
   public internal(set) var failures: [MachineKey: MachineOperationFailure] = [:]
   public internal(set) var notice: MachineNotice?
   public internal(set) var pendingConfirmation: ConfirmationRequest?
+  /// Keyed by lowercase MAC, as `GuestAddressSource` returns it.
+  var leasedAddresses: [String: String] = [:]
   /// Names of this session's creates, which `rows()` shows before Lima lists the machine.
   var creatingNames: [MachineKey: MachineName] = [:]
   /// The handle of each run this session started; it is what stopping a create needs.
@@ -25,8 +27,9 @@ public final class MachineController {
   @ObservationIgnored let cli: any LimaCLI
   /// Read-only: the default VM's state feeds the memory check, and nothing here starts an operation on it.
   @ObservationIgnored let vmController: VMController?
-  @ObservationIgnored let host: HostResources
+  @ObservationIgnored public let host: HostResources
   @ObservationIgnored let directoryExists: @Sendable (String) -> Bool
+  @ObservationIgnored let addressSource: (any GuestAddressSource)?
   @ObservationIgnored let homeDirectory: String
   /// Advanced when an operation starts or ends: a read begun before the change describes the old state.
   @ObservationIgnored var operationGeneration = 0
@@ -45,9 +48,11 @@ public final class MachineController {
     vmController: VMController? = nil,
     host: HostResources = .current,
     homeDirectory: String = NSHomeDirectory(),
-    directoryExists: @escaping @Sendable (String) -> Bool = MachineController.directoryExistsOnDisk
+    directoryExists: @escaping @Sendable (String) -> Bool = MachineController.directoryExistsOnDisk,
+    addressSource: (any GuestAddressSource)? = nil
   ) {
     self.cli = cli
+    self.addressSource = addressSource
     self.vmController = vmController
     self.host = host
     self.directoryExists = directoryExists
@@ -56,7 +61,8 @@ public final class MachineController {
 
   public static let directoryExistsOnDisk: @Sendable (String) -> Bool = { path in
     var isDirectory: ObjCBool = false
-    return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
+    return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory)
+      && isDirectory.boolValue
   }
 
   public var machines: [MachineInstance]? { listing?.machines }
@@ -115,7 +121,25 @@ public final class MachineController {
 
     let landed = applyListResult(result, read: read, generation: generation)
     if case .failure(.limactlMissing) = result { await detectToolchain() }
+    await refreshLeasedAddresses()
     return landed
+  }
+
+  private func refreshLeasedAddresses() async {
+    guard let addressSource,
+      machines?.contains(where: { $0.runState == .running && $0.vzNAT?.macAddress != nil }) == true
+    else {
+      if !leasedAddresses.isEmpty { leasedAddresses = [:] }
+      return
+    }
+    let fresh = await addressSource.leasedIPv4ByMAC()
+    if leasedAddresses != fresh { leasedAddresses = fresh }
+  }
+
+  /// Only a running guest holds its lease; a stopped one's entry may already belong to another guest.
+  private func ipAddress(of instance: MachineInstance) -> String? {
+    guard instance.runState == .running, let mac = instance.vzNAT?.macAddress else { return nil }
+    return leasedAddresses[mac.lowercased()]
   }
 
   public func availableTemplates() async -> Result<[MachineTemplate], LimaCLIError> {
@@ -137,6 +161,7 @@ public final class MachineController {
         display: MachineDisplayState(runState: instance.runState, operation: operations[key]?.kind),
         distribution: instance.templateID.map { MachineTemplate(id: $0)?.displayName ?? $0 },
         instance: instance,
+        ipAddress: ipAddress(of: instance),
         cancelRequested: operations[key]?.cancelRequested ?? false)
     }
     let listedKeys = Set(listed.map(\.id))
@@ -146,7 +171,7 @@ public final class MachineController {
       .sorted { $0.rawValue < $1.rawValue }
       .map { name in
         MachineRow(
-          name: name, display: .creating, distribution: nil, instance: nil,
+          name: name, display: .creating, distribution: nil, instance: nil, ipAddress: nil,
           cancelRequested: operations[name.key]?.cancelRequested ?? false)
       }
     return listed + unlisted
@@ -195,14 +220,18 @@ public final class MachineController {
 
   /// `nil` (agent unreachable) arrives here as no operations. A machine this session holds a slot for keeps it: the agent also reports this session's own runs.
   private func applyEarlierSessionOperations(_ active: [ActiveMachineOperation]) {
-    let thisSession = operations.filter { if case .thisSession = $0.value.origin { true } else { false } }
+    let thisSession = operations.filter {
+      if case .thisSession = $0.value.origin { true } else { false }
+    }
     var earlier: [MachineKey: MachineOperationProgress] = [:]
     var names: [MachineKey: MachineName] = [:]
     for operation in active {
       let key = operation.name.key
       guard earlier[key] == nil, thisSession[key] == nil else { continue }
-      var progress = MachineOperationProgress(kind: operation.kind, origin: .earlierSession(runID: operation.runID))
-      let requested = operations[key].map { $0.origin == progress.origin && $0.cancelRequested } ?? false
+      var progress = MachineOperationProgress(
+        kind: operation.kind, origin: .earlierSession(runID: operation.runID))
+      let requested =
+        operations[key].map { $0.origin == progress.origin && $0.cancelRequested } ?? false
       progress.cancelRequested = requested || acceptedEarlierSessionCancels[operation.runID] != nil
       earlier[key] = progress
       names[key] = operation.name
@@ -219,6 +248,7 @@ public struct MachineRow: Sendable, Equatable, Identifiable {
   /// The template's display name, the raw id when it is outside the allow-list, `nil` when unknown.
   public let distribution: String?
   public let instance: MachineInstance?
+  public let ipAddress: String?
   public let cancelRequested: Bool
 
   public var id: MachineKey { name.key }

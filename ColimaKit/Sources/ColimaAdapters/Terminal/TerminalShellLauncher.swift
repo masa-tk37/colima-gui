@@ -6,14 +6,14 @@ public struct TerminalShellLauncher: TerminalLauncher {
   private static let terminalIdentifier = "com.apple.Terminal"
   private static let ghosttyIdentifier = "com.mitchellh.ghostty"
 
-  /// Values reach Ghostty as `argv` items, never as AppleScript source, so no quoting rule applies to them.
+  /// Values reach AppleScript as `argv` items, never as source. Ghostty hands `command` to a shell, so the command
+  /// arrives already quoted for one.
   private static let ghosttyScript = [
     "on run argv",
-    "set instanceName to item 1 of argv",
-    "set limaHome to item 2 of argv",
-    "set limactl to item 3 of argv",
+    "set limaHome to item 1 of argv",
+    "set shellCommand to item 2 of argv",
     "tell application id \"\(ghosttyIdentifier)\"",
-    "set cfg to new surface configuration from {command:limactl & \" shell --start=false \" & instanceName, environment variables:{\"LIMA_HOME=\" & limaHome}}",
+    "set cfg to new surface configuration from {command:shellCommand, environment variables:{\"LIMA_HOME=\" & limaHome}}",
     "new window with configuration cfg",
     "end tell",
     "end run",
@@ -78,29 +78,34 @@ public struct TerminalShellLauncher: TerminalLauncher {
     return CustomTerminalApp(path: url.path, bundleIdentifier: identifier, displayName: displayName)
   }
 
-  public func openShell(for name: MachineName, in choice: TerminalChoice) async -> Result<
-    Void, ShellLaunchError
-  > {
+  public func openShell(for name: MachineName, workdir: String?, in choice: TerminalChoice) async
+    -> Result<
+      Void, ShellLaunchError
+    >
+  {
     guard await availability(of: choice) == .available else {
       return .failure(.applicationNotFound)
     }
 
     switch choice {
     case .terminal:
-      return await openScript(for: name, openArguments: ["-b", Self.terminalIdentifier])
+      return await openScript(
+        for: name, workdir: workdir, openArguments: ["-b", Self.terminalIdentifier])
     case .custom(let app):
-      return await openScript(for: name, openArguments: ["-a", app.path])
+      return await openScript(for: name, workdir: workdir, openArguments: ["-a", app.path])
     case .ghostty:
-      return await openGhostty(for: name)
+      return await openGhostty(for: name, workdir: workdir)
     }
   }
 
-  private func openScript(for name: MachineName, openArguments: [String]) async -> Result<
-    Void, ShellLaunchError
-  > {
+  private func openScript(for name: MachineName, workdir: String?, openArguments: [String]) async
+    -> Result<
+      Void, ShellLaunchError
+    >
+  {
     let body = ShellCommandScript.body(
       limactlPath: invocation.limactlPath, limaHome: invocation.limaHome,
-      instanceName: name.instanceName)
+      instanceName: name.instanceName, workdir: workdir)
     let file: URL
     do {
       file = try ShellCommandScript.write(body, in: temporaryDirectory)
@@ -116,9 +121,22 @@ public struct TerminalShellLauncher: TerminalLauncher {
     return result
   }
 
-  private func openGhostty(for name: MachineName) async -> Result<Void, ShellLaunchError> {
+  /// Ghostty runs `command` through `exec -l`, which prefixes `argv[0]` with `-`; limactl then cannot find its own
+  /// executable and prints a warning, so `env` takes that `argv[0]` instead.
+  static func ghosttyCommand(limactlPath: String, instanceName: String, workdir: String?) -> String
+  {
+    "/usr/bin/env "
+      + ShellCommandScript.shellCommand(
+        limactlPath: limactlPath, instanceName: instanceName, workdir: workdir)
+  }
+
+  private func openGhostty(for name: MachineName, workdir: String?) async -> Result<
+    Void, ShellLaunchError
+  > {
     let scriptArguments = Self.ghosttyScript.flatMap { ["-e", $0] }
-    let values = [name.instanceName, invocation.limaHome, invocation.limactlPath]
+    let command = Self.ghosttyCommand(
+      limactlPath: invocation.limactlPath, instanceName: name.instanceName, workdir: workdir)
+    let values = [invocation.limaHome, command]
     let result = await run(osascriptPath, scriptArguments + values, tool: "osascript")
     if case .failure(.failed(let detail)) = result, detail.contains("-1743") {
       return .failure(.automationDenied)

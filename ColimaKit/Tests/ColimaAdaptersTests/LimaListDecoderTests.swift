@@ -112,7 +112,10 @@ private func ownedRow(
 
 @Test func undecodableRowDoesNotCostTheOtherMachines() throws {
   let listing = LimaListDecoder.decode(
-    bytes(ownedRow("cg-a"), #"{"name":"cg-b","status":"Running","cpus":"x","config":{"env":{"COLIMAGUI_TEMPLATE":"t"}}}"#, ownedRow("cg-c", status: "Stopped")))
+    bytes(
+      ownedRow("cg-a"),
+      #"{"name":"cg-b","status":"Running","cpus":"x","config":{"env":{"COLIMAGUI_TEMPLATE":"t"}}}"#,
+      ownedRow("cg-c", status: "Stopped")))
 
   #expect(try machine("cg-a", in: listing).runState == .running)
   #expect(try machine("cg-c", in: listing).runState == .stopped)
@@ -194,7 +197,9 @@ func emptyAndUninitializedStatusAreOther(status: String) throws {
 
 @Test func unprefixedRowsAreIgnoredWhateverTheirContent() throws {
   let listing = LimaListDecoder.decode(
-    bytes(ownedRow("colima"), ownedRow("default"), #"{"name":"colima","status":"Running","cpus":"bad"}"#))
+    bytes(
+      ownedRow("colima"), ownedRow("default"), #"{"name":"colima","status":"Running","cpus":"bad"}"#
+    ))
 
   #expect(listing == LimaListing(machines: [], unownedMachineKeys: []))
 }
@@ -212,7 +217,8 @@ func emptyAndUninitializedStatusAreOther(status: String) throws {
 @Test func foreignRowsCannotBreakTheListEvenWhenTheirFieldsAreMalformed() throws {
   let listing = LimaListDecoder.decode(
     bytes(
-      #"{"name":"other","status":7,"config":"nope"}"#, #"{"name":"cg-x","config":[1],"cpus":"bad"}"#,
+      #"{"name":"other","status":7,"config":"nope"}"#,
+      #"{"name":"cg-x","config":[1],"cpus":"bad"}"#,
       ownedRow("cg-a")))
 
   #expect(listing.machines.map(\.name.instanceName) == ["cg-a"])
@@ -221,7 +227,9 @@ func emptyAndUninitializedStatusAreOther(status: String) throws {
 
 @Test func limaListEmptyOutputYieldsAnEmptyListing() {
   #expect(LimaListDecoder.decode([]) == LimaListing(machines: [], unownedMachineKeys: []))
-  #expect(LimaListDecoder.decode(bytes("", "  ", "\r")) == LimaListing(machines: [], unownedMachineKeys: []))
+  #expect(
+    LimaListDecoder.decode(bytes("", "  ", "\r"))
+      == LimaListing(machines: [], unownedMachineKeys: []))
 }
 
 @Test func limaListIgnoresUnknownKeys() throws {
@@ -253,5 +261,26 @@ func emptyAndUninitializedStatusAreOther(status: String) throws {
   let row =
     #"{"name":"cg-a","status":"Stopped","config":{"env":{"COLIMAGUI_TEMPLATE":"t"},"mounts":[{"location":"/a","mountPoint":"/guest/a","writable":true}]}}"#
   let listing = LimaListDecoder.decode(Array(row.utf8))
-  #expect(try machine("cg-a", in: listing).mounts == [MachineMount(path: "/a", writable: true, mountPoint: "/guest/a")])
+  #expect(
+    try machine("cg-a", in: listing).mounts == [
+      MachineMount(path: "/a", writable: true, mountPoint: "/guest/a")
+    ])
+}
+
+@Test func rowCarriesTheGuestHomeAndTheVZNATNetwork() throws {
+  let listing = LimaListDecoder.decode(
+    bytes(
+      #"{"name":"cg-a","status":"Running","config":{"env":{"COLIMAGUI_TEMPLATE":"ubuntu"},"user":{"name":"a","home":"/home/a.guest"},"networks":[{"lima":"shared","macAddress":"52:55:55:00:00:01"},{"vzNAT":true,"macAddress":"52:55:55:0a:0b:0c","interface":"lima1"}]}}"#
+    ))
+  let a = try machine("cg-a", in: listing)
+
+  #expect(a.guestHome == "/home/a.guest")
+  #expect(a.vzNAT == VZNATNetwork(macAddress: "52:55:55:0a:0b:0c"))
+}
+
+@Test func rowWithoutUserOrNetworksHasNeither() throws {
+  let a = try machine("cg-a", in: LimaListDecoder.decode(bytes(ownedRow())))
+
+  #expect(a.guestHome == nil)
+  #expect(a.vzNAT == nil)
 }

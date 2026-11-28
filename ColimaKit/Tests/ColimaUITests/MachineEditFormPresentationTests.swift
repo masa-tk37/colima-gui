@@ -13,27 +13,54 @@ struct MachineEditFormPresentationTests {
     memoryBytes: Int64 = 4 << 30, diskBytes: Int64 = 100 << 30, mounts: [MachineMount] = []
   ) -> MachineInstance {
     MachineInstance(
-      name: Data.stopped, runState: .stopped, cpus: 2, memoryBytes: memoryBytes, diskBytes: diskBytes,
+      name: Data.stopped, runState: .stopped, cpus: 2, memoryBytes: memoryBytes,
+      diskBytes: diskBytes,
       mounts: mounts, templateID: "ubuntu")
   }
 
   private func failure(_ errors: (MachineField, String)...) -> MachineEditOutcome {
-    .invalid(MachineValidationFailure(fields: errors.map { MachineFieldError(field: $0.0, message: $0.1) }))
+    .invalid(
+      MachineValidationFailure(fields: errors.map { MachineFieldError(field: $0.0, message: $0.1) })
+    )
   }
 
   // MARK: Initial values
 
   @Test func startsFromTheMachinesResourcesAndShares() {
-    let mounts = [MachineMount(path: "/Users/preview", writable: true), MachineMount(path: "/data", writable: false)]
+    let mounts = [
+      MachineMount(path: "/Users/preview", writable: true),
+      MachineMount(path: "/data", writable: false),
+    ]
     let form = MachineEditFormPresentation(instance: instance(mounts: mounts))
-    #expect(form.input == MachineEditInput(cpus: "2", memoryGiB: "4", diskGiB: "100", mounts: mounts))
+    #expect(
+      form.input == MachineEditInput(cpus: "2", memoryGiB: "4", diskGiB: "100", mounts: mounts))
+  }
+
+  @Test func onlyAMachineWithoutVZNATIsOfferedOneAndNothingIsAddedUnasked() {
+    let plain = MachineEditFormPresentation(instance: instance())
+    let reachable = MachineEditFormPresentation(
+      instance: MachineInstance(
+        name: Data.stopped, runState: .stopped, cpus: 2, memoryBytes: 4 << 30, diskBytes: 100 << 30,
+        mounts: [],
+        templateID: "ubuntu", vzNAT: VZNATNetwork(macAddress: "52:55:55:00:00:01")))
+
+    #expect(plain.offersReachableNetwork)
+    #expect(!plain.input.addReachableNetwork)
+    #expect(!reachable.offersReachableNetwork)
   }
 
   @Test func aFractionalMemoryKeepsItsDecimals() {
-    #expect(MachineEditFormPresentation(instance: instance(memoryBytes: (2 << 30) - 1)).input.memoryGiB == "2")
-    #expect(MachineEditFormPresentation(instance: instance(memoryBytes: 3 << 29)).input.memoryGiB == "1.5")
-    #expect(MachineEditFormPresentation(instance: instance(memoryBytes: 1 << 30)).input.memoryGiB == "1")
-    #expect(MachineEditFormPresentation(instance: instance(memoryBytes: (5 << 30) / 4)).input.memoryGiB == "1.25")
+    #expect(
+      MachineEditFormPresentation(instance: instance(memoryBytes: (2 << 30) - 1)).input.memoryGiB
+        == "2")
+    #expect(
+      MachineEditFormPresentation(instance: instance(memoryBytes: 3 << 29)).input.memoryGiB == "1.5"
+    )
+    #expect(
+      MachineEditFormPresentation(instance: instance(memoryBytes: 1 << 30)).input.memoryGiB == "1")
+    #expect(
+      MachineEditFormPresentation(instance: instance(memoryBytes: (5 << 30) / 4)).input.memoryGiB
+        == "1.25")
   }
 
   @Test func theDiskRoundsUpSoTheUnchangedValueIsNotAShrink() {
@@ -51,14 +78,16 @@ struct MachineEditFormPresentationTests {
   // MARK: Shares
 
   @Test func addingFoldersAppendsThemAsReadOnly() {
-    var form = MachineEditFormPresentation(instance: instance(mounts: [MachineMount(path: "/a", writable: true)]))
+    var form = MachineEditFormPresentation(
+      instance: instance(mounts: [MachineMount(path: "/a", writable: true)]))
     form.addMounts(["/b", "/c"])
     #expect(form.input.mounts.map(\.path) == ["/a", "/b", "/c"])
     #expect(form.input.mounts.map(\.writable) == [true, false, false])
   }
 
   @Test func addingAFolderAlreadyListedKeepsOneRow() {
-    var form = MachineEditFormPresentation(instance: instance(mounts: [MachineMount(path: "/a", writable: true)]))
+    var form = MachineEditFormPresentation(
+      instance: instance(mounts: [MachineMount(path: "/a", writable: true)]))
     form.addMounts(["/a", "/b", "/b"])
     #expect(form.input.mounts.map(\.path) == ["/a", "/b"])
     #expect(form.input.mounts[0].writable)
@@ -66,28 +95,36 @@ struct MachineEditFormPresentationTests {
 
   @Test func togglingWritableChangesOnlyThatRow() {
     var form = MachineEditFormPresentation(
-      instance: instance(mounts: [MachineMount(path: "/a", writable: true), MachineMount(path: "/b", writable: false)]))
+      instance: instance(mounts: [
+        MachineMount(path: "/a", writable: true), MachineMount(path: "/b", writable: false),
+      ]))
     form.setWritable(true, at: 1)
     form.setWritable(false, at: 0)
-    #expect(form.input.mounts == [MachineMount(path: "/a", writable: false), MachineMount(path: "/b", writable: true)])
+    #expect(
+      form.input.mounts == [
+        MachineMount(path: "/a", writable: false), MachineMount(path: "/b", writable: true),
+      ])
   }
 
   @Test func togglingWritableKeepsAnInheritedGuestMountPoint() {
     var form = MachineEditFormPresentation(
-      instance: instance(mounts: [MachineMount(path: "/a", writable: false, mountPoint: "/guest/a")]))
+      instance: instance(mounts: [MachineMount(path: "/a", writable: false, mountPoint: "/guest/a")]
+      ))
     form.setWritable(true, at: 0)
     #expect(form.input.mounts == [MachineMount(path: "/a", writable: true, mountPoint: "/guest/a")])
   }
 
   @Test func removingARowKeepsTheOthersInOrder() {
     var form = MachineEditFormPresentation(
-      instance: instance(mounts: ["/a", "/b", "/c"].map { MachineMount(path: $0, writable: false) }))
+      instance: instance(
+        mounts: ["/a", "/b", "/c"].map { MachineMount(path: $0, writable: false) }))
     form.removeMount(at: 1)
     #expect(form.input.mounts.map(\.path) == ["/a", "/c"])
   }
 
   @Test func outOfRangeShareEditsAreIgnored() {
-    var form = MachineEditFormPresentation(instance: instance(mounts: [MachineMount(path: "/a", writable: false)]))
+    var form = MachineEditFormPresentation(
+      instance: instance(mounts: [MachineMount(path: "/a", writable: false)]))
     let before = form
     form.removeMount(at: 3)
     form.setWritable(true, at: -1)
@@ -115,7 +152,9 @@ struct MachineEditFormPresentationTests {
     var form = MachineEditFormPresentation(
       instance: instance(mounts: ["/a", "/b"].map { MachineMount(path: $0, writable: false) }))
     form.apply(
-      failure((.cpu, "bad cpu"), (.disk, "bad disk 1"), (.disk, "bad disk 2"), (.mount(index: 1), "no folder")),
+      failure(
+        (.cpu, "bad cpu"), (.disk, "bad disk 1"), (.disk, "bad disk 2"),
+        (.mount(index: 1), "no folder")),
       submitted: form.input)
     #expect(form.errors(for: .cpu) == ["bad cpu"])
     #expect(form.errors(for: .disk) == ["bad disk 1", "bad disk 2"])
@@ -145,7 +184,8 @@ struct MachineEditFormPresentationTests {
   }
 
   @Test func togglingWritableKeepsTheMountError() {
-    var form = MachineEditFormPresentation(instance: instance(mounts: [MachineMount(path: "/a", writable: false)]))
+    var form = MachineEditFormPresentation(
+      instance: instance(mounts: [MachineMount(path: "/a", writable: false)]))
     form.apply(failure((.mount(index: 0), "no folder")), submitted: form.input)
     form.setWritable(true, at: 0)
     #expect(form.errors(for: .mount(index: 0)) == ["no folder"])
@@ -163,10 +203,13 @@ struct MachineEditFormPresentationTests {
   @Test func aStartedSaveKeepsTheFormUpAndBlocksASecondSave() {
     var form = MachineEditFormPresentation(instance: instance())
     #expect(form.canSave)
-    #expect(MachineEditFormPresentation.content(canEdit: false, saveStarted: form.saveStarted) == .stopFirst)
+    #expect(
+      MachineEditFormPresentation.content(canEdit: false, saveStarted: form.saveStarted)
+        == .stopFirst)
     form.apply(.started, submitted: form.input)
     #expect(!form.canSave)
-    #expect(MachineEditFormPresentation.content(canEdit: false, saveStarted: form.saveStarted) == .form)
+    #expect(
+      MachineEditFormPresentation.content(canEdit: false, saveStarted: form.saveStarted) == .form)
   }
 
   @Test func aRejectedSaveCanBeRetried() {
@@ -178,13 +221,15 @@ struct MachineEditFormPresentationTests {
   // MARK: Folder chooser
 
   @Test func aChosenFolderURLLosesItsTrailingSlash() {
-    var form = MachineEditFormPresentation(instance: instance(mounts: [MachineMount(path: "/Volumes/data", writable: true)]))
+    var form = MachineEditFormPresentation(
+      instance: instance(mounts: [MachineMount(path: "/Volumes/data", writable: true)]))
     form.addMounts(folders: [
       URL(filePath: "/Volumes/data", directoryHint: .isDirectory),
       URL(filePath: "/Volumes/my docs", directoryHint: .isDirectory),
     ])
     #expect(form.input.mounts.map(\.path) == ["/Volumes/data", "/Volumes/my docs"])
-    #expect(MachineEditFormPresentation.path(of: URL(filePath: "/", directoryHint: .isDirectory)) == "/")
+    #expect(
+      MachineEditFormPresentation.path(of: URL(filePath: "/", directoryHint: .isDirectory)) == "/")
   }
 
   // MARK: With the real controller
@@ -193,12 +238,15 @@ struct MachineEditFormPresentationTests {
     let cli = PreviewLimaCLI()
     cli.configure { $0.listing = .success(Data.mixedListing) }
     let controller = MachineController(
-      cli: cli, host: Data.host, homeDirectory: Data.homeDirectory, directoryExists: { !missing.contains($0) })
+      cli: cli, host: Data.host, homeDirectory: Data.homeDirectory,
+      directoryExists: { !missing.contains($0) })
     await controller.refreshNow()
     return controller
   }
 
-  private func form(for name: MachineName, in controller: MachineController) throws -> MachineEditFormPresentation {
+  private func form(for name: MachineName, in controller: MachineController) throws
+    -> MachineEditFormPresentation
+  {
     let instance = try #require(controller.machines?.first { $0.name == name })
     return MachineEditFormPresentation(instance: instance)
   }
@@ -206,12 +254,14 @@ struct MachineEditFormPresentationTests {
   @Test func theSheetOpensOnlyForAStoppedIdleMachine() async {
     let controller = await controller()
     #expect(MachineEditFormPresentation.content(canEdit: controller.canEdit(Data.stopped)) == .form)
-    #expect(MachineEditFormPresentation.content(canEdit: controller.canEdit(Data.running)) == .stopFirst)
+    #expect(
+      MachineEditFormPresentation.content(canEdit: controller.canEdit(Data.running)) == .stopFirst)
   }
 
   @Test func aMachineWithAnOperationShowsTheGuidance() async {
     let controller = await MachineControllerPreviews.make(.starting).controller
-    #expect(MachineEditFormPresentation.content(canEdit: controller.canEdit(Data.stopped)) == .stopFirst)
+    #expect(
+      MachineEditFormPresentation.content(canEdit: controller.canEdit(Data.stopped)) == .stopFirst)
   }
 
   @Test func savingAValidChangeStartsTheEditAndCloses() async throws {
@@ -223,7 +273,9 @@ struct MachineEditFormPresentationTests {
     let closes = form.apply(outcome, submitted: form.input)
     #expect(closes)
     #expect(!controller.canEdit(Data.stopped))
-    #expect(MachineEditFormPresentation.content(canEdit: controller.canEdit(Data.stopped), saveStarted: form.saveStarted) == .form)
+    #expect(
+      MachineEditFormPresentation.content(
+        canEdit: controller.canEdit(Data.stopped), saveStarted: form.saveStarted) == .form)
   }
 
   @Test func eachBadResourceShowsUnderItsOwnField() async throws {

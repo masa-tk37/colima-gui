@@ -10,15 +10,30 @@ struct VMStatusSummary: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
-      StateHeading(appearance: StateAppearance(displayState: controller.displayState, observation: controller.observation))
+      StateHeading(
+        appearance: StateAppearance(
+          displayState: controller.displayState, observation: controller.observation))
       switch controller.observation {
       case .present(let instance):
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], alignment: .leading, spacing: 10) {
-          SpecTile(LocalizedStringResource("CPU", bundle: #bundle), systemImage: "cpu", value: cpus(instance))
-          SpecTile(LocalizedStringResource("Memory", bundle: #bundle), systemImage: "memorychip", value: bytes(instance.memoryBytes))
-          SpecTile(LocalizedStringResource("Disk", bundle: #bundle), systemImage: "internaldrive", value: bytes(instance.diskBytes))
-          SpecTile(LocalizedStringResource("Architecture", bundle: #bundle), systemImage: "square.grid.3x3", value: text(instance.arch))
-          SpecTile(LocalizedStringResource("Runtime", bundle: #bundle), systemImage: "shippingbox", value: text(instance.runtime))
+        LazyVGrid(
+          columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], alignment: .leading,
+          spacing: 10
+        ) {
+          SpecTile(
+            LocalizedStringResource("CPU", bundle: #bundle), systemImage: "cpu",
+            value: cpus(instance))
+          SpecTile(
+            LocalizedStringResource("Memory", bundle: #bundle), systemImage: "memorychip",
+            value: bytes(instance.memoryBytes))
+          SpecTile(
+            LocalizedStringResource("Disk", bundle: #bundle), systemImage: "internaldrive",
+            value: bytes(instance.diskBytes))
+          SpecTile(
+            LocalizedStringResource("Architecture", bundle: #bundle),
+            systemImage: "square.grid.3x3", value: text(instance.arch))
+          SpecTile(
+            LocalizedStringResource("Runtime", bundle: #bundle), systemImage: "shippingbox",
+            value: text(instance.runtime))
         }
       case .absent:
         Text("The VM hasn't been created yet.", bundle: #bundle)
@@ -35,7 +50,8 @@ struct VMStatusSummary: View {
   }
 
   private func cpus(_ instance: VMInstance) -> String {
-    instance.cpus > 0 ? String(localized: "\(instance.cpus) cores", bundle: #bundle) : Self.unknownValue
+    instance.cpus > 0
+      ? String(localized: "\(instance.cpus) cores", bundle: #bundle) : Self.unknownValue
   }
 
   /// Binary units: the settings are entered in GiB, so decimal GB would not match them.
@@ -112,27 +128,36 @@ struct StateAppearance {
   init(displayState: VMDisplayState, observation: VMObservation) {
     switch displayState {
     case .starting:
-      self.init(LocalizedStringResource("Starting", bundle: #bundle), "play.circle", .orange, isTransitioning: true)
+      self.init(
+        LocalizedStringResource("Starting", bundle: #bundle), "play.circle", .orange,
+        isTransitioning: true)
     case .stopping:
-      self.init(LocalizedStringResource("Stopping", bundle: #bundle), "stop.circle", .orange, isTransitioning: true)
+      self.init(
+        LocalizedStringResource("Stopping", bundle: #bundle), "stop.circle", .orange,
+        isTransitioning: true)
     case .running:
-      self.init(LocalizedStringResource("Running", bundle: #bundle), "checkmark.circle.fill", .green)
+      self.init(
+        LocalizedStringResource("Running", bundle: #bundle), "checkmark.circle.fill", .green)
     case .stopped:
       switch observation {
       case .present(let instance) where instance.runState.isBroken:
-        self.init(LocalizedStringResource("Broken", bundle: #bundle), "exclamationmark.triangle.fill", .red)
+        self.init(
+          LocalizedStringResource("Broken", bundle: #bundle), "exclamationmark.triangle.fill", .red)
       case .present:
         self.init(LocalizedStringResource("Stopped", bundle: #bundle), "pause.circle", .secondary)
       case .absent:
-        self.init(LocalizedStringResource("Not created", bundle: #bundle), "shippingbox", .secondary)
+        self.init(
+          LocalizedStringResource("Not created", bundle: #bundle), "shippingbox", .secondary)
       case .unknown:
-        self.init(LocalizedStringResource("Unknown", bundle: #bundle), "questionmark.circle", .secondary)
+        self.init(
+          LocalizedStringResource("Unknown", bundle: #bundle), "questionmark.circle", .secondary)
       }
     }
   }
 
   private init(
-    _ title: LocalizedStringResource, _ systemImage: String, _ tint: Color, isTransitioning: Bool = false
+    _ title: LocalizedStringResource, _ systemImage: String, _ tint: Color,
+    isTransitioning: Bool = false
   ) {
     self.title = title
     self.systemImage = systemImage

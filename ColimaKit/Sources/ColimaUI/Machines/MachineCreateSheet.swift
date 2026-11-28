@@ -7,7 +7,10 @@ struct MachineCreateSheet: View {
   @State private var form: MachineCreateFormPresentation
   @FocusState private var focusedField: MachineField?
 
-  init(controller: MachineController, form: MachineCreateFormPresentation = MachineCreateFormPresentation()) {
+  init(
+    controller: MachineController,
+    form: MachineCreateFormPresentation = MachineCreateFormPresentation()
+  ) {
     self.controller = controller
     _form = State(initialValue: form)
   }
@@ -39,17 +42,17 @@ struct MachineCreateSheet: View {
 
   @ViewBuilder
   private var fields: some View {
-    TextField(LocalizedStringResource("Name", bundle: #bundle), text: $form.input.name, prompt: Text(verbatim: "my-machine"))
-      .focused($focusedField, equals: .name)
+    TextField(
+      LocalizedStringResource("Name", bundle: #bundle), text: $form.input.name,
+      prompt: Text(verbatim: "my-machine")
+    )
+    .focused($focusedField, equals: .name)
     fieldErrors(.name)
     templatePicker
     fieldErrors(.template)
-    numberField(
-      LocalizedStringResource("CPU", bundle: #bundle), text: $form.input.cpus, field: .cpu, unit: nil)
-    numberField(
-      LocalizedStringResource("Memory", bundle: #bundle), text: $form.input.memoryGiB, field: .memory, unit: "GiB")
-    numberField(
-      LocalizedStringResource("Disk", bundle: #bundle), text: $form.input.diskGiB, field: .disk, unit: "GiB")
+    MachineResourceSliders(
+      cpus: $form.input.cpus, memoryGiB: $form.input.memoryGiB, diskGiB: $form.input.diskGiB,
+      host: controller.host, errors: form.errors(for:))
   }
 
   @ViewBuilder
@@ -76,7 +79,9 @@ struct MachineCreateSheet: View {
               .foregroundStyle(.secondary)
               .textSelection(.enabled)
           }
-          Button(LocalizedStringResource("Retry", bundle: #bundle)) { Task { await loadTemplates() } }
+          Button(LocalizedStringResource("Retry", bundle: #bundle)) {
+            Task { await loadTemplates() }
+          }
         }
       }
     case .loaded(let templates) where templates.isEmpty:
@@ -84,19 +89,14 @@ struct MachineCreateSheet: View {
         Text("No Linux distributions are available.", bundle: #bundle).foregroundStyle(.secondary)
       }
     case .loaded(let templates):
-      Picker(LocalizedStringResource("Distribution", bundle: #bundle), selection: $form.input.templateID) {
+      Picker(
+        LocalizedStringResource("Distribution", bundle: #bundle), selection: $form.input.templateID
+      ) {
         ForEach(templates, id: \.id) { template in
           Text(verbatim: template.displayName).tag(Optional(template.id))
         }
       }
     }
-  }
-
-  private func numberField(
-    _ title: LocalizedStringResource, text: Binding<String>, field: MachineField, unit: String?
-  ) -> some View {
-    MachineNumberField(
-      title: title, text: text, field: field, unit: unit, errors: form.errors(for: field), focus: $focusedField)
   }
 
   private func fieldErrors(_ field: MachineField) -> some View {
@@ -179,7 +179,12 @@ struct MachineCreateSheet: View {
       case .defaults, .limactlMissing:
         nil
       case .fieldErrors:
-        { $0.name = ""; $0.cpus = "abc"; $0.memoryGiB = "99999"; $0.diskGiB = "0" }
+        {
+          $0.name = ""
+          $0.cpus = "abc"
+          $0.memoryGiB = "99999"
+          $0.diskGiB = "0"
+        }
       case .nameCollision:
         { $0.name = PreviewMachineData.running.rawValue }
       case .defaultVMName:

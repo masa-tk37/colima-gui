@@ -40,14 +40,22 @@ public final class VMUsageMonitor {
     case .colimaMissing:
       .unavailable(reason: String(localized: "Colima was not found.", bundle: #bundle))
     case .vmAbsent:
-      .unavailable(reason: String(localized: "Usage is unavailable because the VM has not been created.", bundle: #bundle))
+      .unavailable(
+        reason: String(
+          localized: "Usage is unavailable because the VM has not been created.", bundle: #bundle))
     case .vmStopped:
-      .unavailable(reason: String(localized: "Usage is unavailable because the VM is stopped.", bundle: #bundle))
+      .unavailable(
+        reason: String(
+          localized: "Usage is unavailable because the VM is stopped.", bundle: #bundle))
     case .vmBusy:
-      .unavailable(reason: String(localized: "Usage is unavailable because the VM is busy with an operation.", bundle: #bundle))
+      .unavailable(
+        reason: String(
+          localized: "Usage is unavailable because the VM is busy with an operation.",
+          bundle: #bundle))
     case .vmUnknown(let reason):
       if let reason {
-        .unavailable(reason: String(localized: "Could not check the VM state: \(reason)", bundle: #bundle))
+        .unavailable(
+          reason: String(localized: "Could not check the VM state: \(reason)", bundle: #bundle))
       } else {
         .unavailable(reason: String(localized: "Could not check the VM state.", bundle: #bundle))
       }

@@ -18,7 +18,10 @@ struct MachineBannersPresentation: Equatable {
     let rowKeys = Set(controller.rows().map(\.id))
     createFailure = controller.failures
       .filter { key, failure in failure.kind == .create && !rowKeys.contains(key) }
-      .max { (controller.records[$0.key]?.startedAt ?? .distantPast) < (controller.records[$1.key]?.startedAt ?? .distantPast) }
+      .max {
+        (controller.records[$0.key]?.startedAt ?? .distantPast)
+          < (controller.records[$1.key]?.startedAt ?? .distantPast)
+      }
       .map { CreateFailureBanner($0.value) }
   }
 }
@@ -40,7 +43,9 @@ struct MachineNoticeBanner: Equatable {
     switch notice {
     case .editSaved(let name):
       message = String(
-        localized: "Saved the changes to “\(name.rawValue)”. They take effect the next time it starts.", bundle: #bundle)
+        localized:
+          "Saved the changes to “\(name.rawValue)”. They take effect the next time it starts.",
+        bundle: #bundle)
     case .createCancelled(let name):
       message = String(localized: "Cancelled creating “\(name.rawValue)”.", bundle: #bundle)
     }
@@ -56,11 +61,13 @@ struct ShellFailureBanner: Equatable {
 
   init(_ failure: ShellLaunchFailure) {
     id = failure.id
-    title = String(localized: "Couldn't open a shell in “\(failure.machine.rawValue)”", bundle: #bundle)
+    title = String(
+      localized: "Couldn't open a shell in “\(failure.machine.rawValue)”", bundle: #bundle)
     switch failure.error {
     case .applicationNotFound:
       message = String(
-        localized: "The terminal app was not found. Choose an installed terminal in Settings.", bundle: #bundle)
+        localized: "The terminal app was not found. Choose an installed terminal in Settings.",
+        bundle: #bundle)
       detail = nil
       offersSettings = true
     case .automationDenied:

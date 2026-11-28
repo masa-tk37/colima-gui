@@ -1,7 +1,9 @@
 import Foundation
 
 public enum MachineEditOutcome: Sendable, Equatable {
-  case started, invalid(MachineValidationFailure), mustStopFirst, busy
+  case started
+  case invalid(MachineValidationFailure)
+  case mustStopFirst, busy
 }
 
 extension MachineController {
@@ -16,6 +18,9 @@ extension MachineController {
   public func saveEdit(_ name: MachineName, _ input: MachineEditInput) -> MachineEditOutcome {
     guard operations[name.key] == nil else { return .busy }
     guard canEdit(name), let current = idleMachine(name) else { return .mustStopFirst }
+    var input = input
+    // The form decided from an earlier listing; `+=` would give a machine that has a vzNAT network a second one.
+    if current.vzNAT != nil { input.addReachableNetwork = false }
     switch MachineSpecValidator.validateEdit(
       input, currentDiskBytes: current.diskBytes, currentMounts: current.mounts, host: host,
       directoryExists: directoryExists)

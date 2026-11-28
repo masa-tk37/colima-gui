@@ -13,14 +13,17 @@ public struct MachineOperationPanel: View {
   public var body: some View {
     let key = name.key
     let presentation = MachineOperationPresentation(
-      progress: controller.operations[key], record: controller.records[key], failure: controller.failures[key],
+      progress: controller.operations[key], record: controller.records[key],
+      failure: controller.failures[key],
       canCancel: controller.canCancelCreate(name))
     Group {
       if presentation.isEmpty {
         ContentUnavailableView(
           LocalizedStringResource("No operations on this machine yet", bundle: #bundle),
           systemImage: "text.alignleft",
-          description: Text("limactl's output appears here when you create, start, stop or delete the machine.", bundle: #bundle))
+          description: Text(
+            "limactl's output appears here when you create, start, stop or delete the machine.",
+            bundle: #bundle))
       } else {
         VStack(alignment: .leading, spacing: 0) {
           PanelHeader(presentation: presentation) { controller.cancelCreate(name) }
@@ -77,7 +80,8 @@ private struct PanelHeader: View {
         .accessibilityLabel(LocalizedStringResource("Completed", bundle: #bundle))
     case .failed:
       Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-        .accessibilityLabel(presentation.kind?.failureTitle ?? LocalizedStringResource("Failed", bundle: #bundle))
+        .accessibilityLabel(
+          presentation.kind?.failureTitle ?? LocalizedStringResource("Failed", bundle: #bundle))
     case .cancelled:
       Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
         .accessibilityLabel(LocalizedStringResource("Cancelled", bundle: #bundle))
@@ -108,8 +112,10 @@ private struct CancelCreateButton: View {
     case .hidden:
       EmptyView()
     case .enabled, .disabled:
-      Button(LocalizedStringResource("Cancel creation", bundle: #bundle), role: .destructive) { action() }
-        .disabled(control == .disabled)
+      Button(LocalizedStringResource("Cancel creation", bundle: #bundle), role: .destructive) {
+        action()
+      }
+      .disabled(control == .disabled)
     case .requested:
       HStack(spacing: 6) {
         ProgressView().controlSize(.small).accessibilityHidden(true)
@@ -129,7 +135,8 @@ private struct PanelContent: View {
     VStack(alignment: .leading, spacing: 0) {
       if presentation.showsEarlierSessionNotice {
         ContentUnavailableView(
-          LocalizedStringResource("An operation started in an earlier session is running", bundle: #bundle),
+          LocalizedStringResource(
+            "An operation started in an earlier session is running", bundle: #bundle),
           systemImage: "clock.arrow.circlepath",
           description: Text("Its output can't be shown.", bundle: #bundle))
       }
@@ -151,12 +158,13 @@ struct MachineFailureBox: View {
   let dismiss: @MainActor () -> Void
 
   var body: some View {
+    let reason = failure.cause.message
     GroupBox {
       VStack(alignment: .leading, spacing: 8) {
         HStack(alignment: .firstTextBaseline) {
           Label {
             if let title {
-              Text(verbatim: title).font(.headline)
+              Text(verbatim: title).font(.headline).lineLimit(1)
             } else {
               Text(failure.kind.failureTitle).font(.headline)
             }
@@ -164,27 +172,16 @@ struct MachineFailureBox: View {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
           }
           Spacer()
-          Button(LocalizedStringResource("Dismiss failure", bundle: #bundle), systemImage: "xmark") { dismiss() }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .help(LocalizedStringResource("Dismiss failure", bundle: #bundle))
+          Button(LocalizedStringResource("Dismiss failure", bundle: #bundle), systemImage: "xmark")
+          { dismiss() }
+          .labelStyle(.iconOnly)
+          .buttonStyle(.borderless)
+          .help(LocalizedStringResource("Dismiss failure", bundle: #bundle))
         }
-        LabeledContent(LocalizedStringResource("Cause", bundle: #bundle)) {
-          Text(verbatim: failure.cause.message)
-            .multilineTextAlignment(.trailing)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        if !failure.outputTail.isEmpty {
-          GroupBox(LocalizedStringResource("End of output", bundle: #bundle)) {
-            ScrollView {
-              Text(verbatim: failure.outputTail.joined(separator: "\n"))
-                .font(.callout.monospaced())
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(maxHeight: 120)
-          }
-        }
+        Text(verbatim: reason)
+          .multilineTextAlignment(.leading)
+          .lineLimit(2)
+        ErrorDetailsButton(reason: reason, output: failure.outputTail)
       }
     }
     .accessibilityElement(children: .contain)
@@ -215,7 +212,8 @@ private struct MachineOutputList: View {
       }
     }
     .modifier(
-      LogTailFollowing(isPinnedToBottom: $isPinnedToBottom, position: $position, trigger: record.lines.last?.id))
+      LogTailFollowing(
+        isPinnedToBottom: $isPinnedToBottom, position: $position, trigger: record.lines.last?.id))
   }
 }
 
@@ -249,7 +247,8 @@ private struct MachineOutputList: View {
   }
 
   #Preview("Cancel requested") {
-    MachineOperationPanelPreview(scenario: .createCancelRequested, name: PreviewMachineData.creating)
+    MachineOperationPanelPreview(
+      scenario: .createCancelRequested, name: PreviewMachineData.creating)
   }
 
   #Preview("No operation yet") {

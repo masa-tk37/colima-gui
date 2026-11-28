@@ -52,9 +52,14 @@ public struct NetworkCreateForm: Sendable, Equatable {
 
     let name = self.name.trimmingWhitespace()
     if name.isEmpty {
-      errors.append(NetworkFieldError(field: .name, message: String(localized: "Enter a network name.", bundle: #bundle)))
+      errors.append(
+        NetworkFieldError(
+          field: .name, message: String(localized: "Enter a network name.", bundle: #bundle)))
     } else if existingNames.contains(name) {
-      errors.append(NetworkFieldError(field: .name, message: String(localized: "A network named “\(name)” already exists.", bundle: #bundle)))
+      errors.append(
+        NetworkFieldError(
+          field: .name,
+          message: String(localized: "A network named “\(name)” already exists.", bundle: #bundle)))
     }
 
     let subnetText = subnet.trimmingWhitespace()
@@ -65,7 +70,10 @@ public struct NetworkCreateForm: Sendable, Equatable {
         errors.append(
           NetworkFieldError(
             field: .subnet,
-            message: String(localized: "Enter the subnet as 172.28.0.0/16 (IPv4, prefix length 0-32) or fd00::/64 (IPv6, 0-128).", bundle: #bundle)
+            message: String(
+              localized:
+                "Enter the subnet as 172.28.0.0/16 (IPv4, prefix length 0-32) or fd00::/64 (IPv6, 0-128).",
+              bundle: #bundle)
           ))
       }
     }

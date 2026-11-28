@@ -55,10 +55,12 @@ struct ComposeProjectSection: View {
         Image(systemName: "square.stack.3d.down.right")
           .foregroundStyle(.secondary)
       }
-      Text("\(project.containers.count) containers, \(project.runningCount) running", bundle: #bundle)
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(1)
+      Text(
+        "\(project.containers.count) containers, \(project.runningCount) running", bundle: #bundle
+      )
+      .font(.caption)
+      .foregroundStyle(.secondary)
+      .lineLimit(1)
       ComposeProjectStateBadge(state: project.state)
       Spacer(minLength: 8)
       if isOperating {
@@ -69,13 +71,16 @@ struct ComposeProjectSection: View {
       }
       HStack(spacing: 4) {
         CircleActionButton(
-          title: LocalizedStringResource("Start all", bundle: #bundle), systemImage: "play.fill", isEnabled: canStart
+          title: LocalizedStringResource("Start all", bundle: #bundle), systemImage: "play.fill",
+          isEnabled: canStart
         ) { actions.performProject(.start, project.name) }
         CircleActionButton(
-          title: LocalizedStringResource("Stop all", bundle: #bundle), systemImage: "stop.fill", isEnabled: canStop
+          title: LocalizedStringResource("Stop all", bundle: #bundle), systemImage: "stop.fill",
+          isEnabled: canStop
         ) { actions.performProject(.stop, project.name) }
         CircleActionButton(
-          title: LocalizedStringResource("Restart all", bundle: #bundle), systemImage: "arrow.clockwise",
+          title: LocalizedStringResource("Restart all", bundle: #bundle),
+          systemImage: "arrow.clockwise",
           isEnabled: canStop
         ) { actions.performProject(.restart, project.name) }
       }
@@ -99,7 +104,8 @@ struct ComposeProjectSection: View {
     .accessibilityLabel(
       isExpanded
         ? LocalizedStringResource("Collapse \(project.name)", bundle: #bundle)
-        : LocalizedStringResource("Expand \(project.name)", bundle: #bundle))
+        : LocalizedStringResource("Expand \(project.name)", bundle: #bundle)
+    )
     .help(
       isExpanded
         ? LocalizedStringResource("Hide this project's containers", bundle: #bundle)
@@ -112,7 +118,8 @@ struct ComposeProjectStateBadge: View {
 
   var body: some View {
     TagBadge(title: title, tint: tint)
-      .accessibilityLabel(LocalizedStringResource("Project status: \(String(localized: title))", bundle: #bundle))
+      .accessibilityLabel(
+        LocalizedStringResource("Project status: \(String(localized: title))", bundle: #bundle))
   }
 
   private var title: LocalizedStringResource {
@@ -138,7 +145,10 @@ private struct ProjectOutcomeView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Label(LocalizedStringResource("The operation failed for some containers (\(outcome.succeeded.count) succeeded, \(outcome.failed.count) failed)", bundle: #bundle),
+      Label(
+        LocalizedStringResource(
+          "The operation failed for some containers (\(outcome.succeeded.count) succeeded, \(outcome.failed.count) failed)",
+          bundle: #bundle),
         systemImage: "exclamationmark.triangle.fill"
       )
       .font(.callout)

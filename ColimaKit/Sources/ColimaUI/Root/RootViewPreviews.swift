@@ -25,7 +25,8 @@
       RootView(
         controller: scene.containers.controller,
         settingsModel: scene.settings.settings,
-        usageMonitor: VMUsageMonitor(controller: scene.containers.controller, cli: scene.containers.cli),
+        usageMonitor: VMUsageMonitor(
+          controller: scene.containers.controller, cli: scene.containers.cli),
         containerStore: scene.containers.store,
         imageStore: scene.images.store,
         volumeStore: scene.volumes.store,

@@ -5,7 +5,8 @@ import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct TerminalSettingsPresentationTests {
-  private let warp = CustomTerminalApp(path: "/Applications/Warp.app", bundleIdentifier: "dev.warp.Warp", displayName: "Warp")
+  private let warp = CustomTerminalApp(
+    path: "/Applications/Warp.app", bundleIdentifier: "dev.warp.Warp", displayName: "Warp")
 
   @Test func eachChoiceSelectsItsOption() {
     #expect(TerminalSettingsPresentation.option(for: .terminal) == .terminal)
@@ -20,9 +21,13 @@ struct TerminalSettingsPresentationTests {
   }
 
   @Test func theMissingNoticeNamesTheCurrentChoice() {
-    #expect(TerminalSettingsPresentation.missing(choice: .terminal, availability: .notFound) == .terminal)
-    #expect(TerminalSettingsPresentation.missing(choice: .ghostty, availability: .notFound) == .ghostty)
-    #expect(TerminalSettingsPresentation.missing(choice: .custom(warp), availability: .notFound) == .custom(name: "Warp"))
+    #expect(
+      TerminalSettingsPresentation.missing(choice: .terminal, availability: .notFound) == .terminal)
+    #expect(
+      TerminalSettingsPresentation.missing(choice: .ghostty, availability: .notFound) == .ghostty)
+    #expect(
+      TerminalSettingsPresentation.missing(choice: .custom(warp), availability: .notFound)
+        == .custom(name: "Warp"))
   }
 
   @Test func noMissingNoticeWhenAvailableOrNotYetChecked() {

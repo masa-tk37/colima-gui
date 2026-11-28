@@ -35,11 +35,14 @@ public struct MachineName: Sendable, Hashable {
   }
 
   public static func maxLength(limaHomeUTF8Count: Int) -> Int {
-    let instanceLimit = min(maxInstanceNameLength, socketPathBudget - limaHomeUTF8Count - socketPathSuffixLength)
+    let instanceLimit = min(
+      maxInstanceNameLength, socketPathBudget - limaHomeUTF8Count - socketPathSuffixLength)
     return max(0, instanceLimit - instancePrefix.count)
   }
 
-  public static func parse(_ text: String, limaHomeUTF8Count: Int) -> Result<MachineName, MachineNameProblem> {
+  public static func parse(_ text: String, limaHomeUTF8Count: Int) -> Result<
+    MachineName, MachineNameProblem
+  > {
     if text.isEmpty { return .failure(.empty) }
     guard followsIdentifierRule(text) else { return .failure(.invalidCharacters) }
     let limit = maxLength(limaHomeUTF8Count: limaHomeUTF8Count)

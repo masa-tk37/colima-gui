@@ -20,7 +20,8 @@ struct NetworkPruneStatus: View {
         PruneOutcomeCard(outcome: $0, networks: store.networks.value ?? [])
       },
       showsNothingToPrune: showsNothingToPrune,
-      nothingToPruneDetail: LocalizedStringResource("There are no networks without a running container.", bundle: #bundle)
+      nothingToPruneDetail: LocalizedStringResource(
+        "There are no networks without a running container.", bundle: #bundle)
     )
   }
 }

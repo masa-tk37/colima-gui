@@ -1,8 +1,12 @@
 import Foundation
 
 public enum MachineDistribution: String, Sendable, CaseIterable {
-  case almalinux, alpine, archlinux, centosStream = "centos-stream", debian, fedora
-  case opensuse, opensuseLeap = "opensuse-leap", oraclelinux, rocky, ubuntu
+  case almalinux, alpine, archlinux
+  case centosStream = "centos-stream"
+  case debian, fedora
+  case opensuse
+  case opensuseLeap = "opensuse-leap"
+  case oraclelinux, rocky, ubuntu
 
   var familyName: String {
     switch self {
@@ -31,7 +35,9 @@ public struct MachineTemplate: Sendable, Hashable {
   }
 
   public var displayName: String {
-    guard let version else { return String(localized: "\(distribution.familyName) (latest)", bundle: #bundle) }
+    guard let version else {
+      return String(localized: "\(distribution.familyName) (latest)", bundle: #bundle)
+    }
     return "\(distribution.familyName) \(version)"
   }
 
@@ -63,6 +69,8 @@ public struct MachineTemplate: Sendable, Hashable {
 
   private static func isVersion(_ text: String) -> Bool {
     let groups = text.split(separator: ".", omittingEmptySubsequences: false)
-    return groups.allSatisfy { group in !group.isEmpty && group.allSatisfy { $0.isASCII && $0.isNumber } }
+    return groups.allSatisfy { group in
+      !group.isEmpty && group.allSatisfy { $0.isASCII && $0.isNumber }
+    }
   }
 }

@@ -39,15 +39,14 @@ struct ShellFailureBannerView: View {
           Spacer(minLength: 0)
           DismissButton(action: dismiss)
         }
-        Text(verbatim: banner.message).fixedSize(horizontal: false, vertical: true)
-        if let detail = banner.detail {
-          Text(verbatim: detail)
-            .font(.callout.monospaced())
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        if banner.offersSettings {
-          Button(LocalizedStringResource("Open Settings", bundle: #bundle)) { openSettings() }
+        Text(verbatim: banner.message).lineLimit(2)
+        HStack {
+          if let detail = banner.detail {
+            ErrorDetailsButton(reason: banner.message, output: [detail])
+          }
+          if banner.offersSettings {
+            Button(LocalizedStringResource("Open Settings", bundle: #bundle)) { openSettings() }
+          }
         }
       }
     }

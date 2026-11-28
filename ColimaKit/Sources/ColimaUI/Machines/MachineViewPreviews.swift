@@ -8,7 +8,8 @@
     var terminalScenario = TerminalModelPreviews.Scenario.available
 
     var body: some View {
-      PreviewHost({ await Self.make(scenario, keepingListAfterFailedRead, terminalScenario) }) { scene in
+      PreviewHost({ await Self.make(scenario, keepingListAfterFailedRead, terminalScenario) }) {
+        scene in
         MachineListView(controller: scene.controller.controller, terminal: scene.terminal)
       }
       .frame(width: 900, height: 600)
@@ -25,7 +26,9 @@
     ) async -> Scene {
       let machines = await MachineControllerPreviews.make(scenario)
       if keepingList {
-        machines.cli.configure { $0.listing = .failure(.nonZeroExit(code: 1, output: PreviewMachineData.listFailureOutput)) }
+        machines.cli.configure {
+          $0.listing = .failure(.nonZeroExit(code: 1, output: PreviewMachineData.listFailureOutput))
+        }
         await machines.controller.refreshNow()
       }
       let terminal = await TerminalModelPreviews.make(terminalScenario).model

@@ -527,6 +527,16 @@
         }
       }
     },
+    "Background Helper" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックグラウンドエージェント"
+          }
+        }
+      }
+    },
     "Broken" : {
       "localizations" : {
         "ja" : {
@@ -1677,6 +1687,16 @@
         }
       }
     },
+    "Details" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細"
+          }
+        }
+      }
+    },
     "Detect again" : {
       "localizations" : {
         "ja" : {
@@ -1753,6 +1773,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Docker"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了"
           }
         }
       }
@@ -1837,6 +1867,26 @@
         }
       }
     },
+    "Force Update Helper" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントを強制更新"
+          }
+        }
+      }
+    },
+    "Force update the background helper?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントを強制更新しますか？"
+          }
+        }
+      }
+    },
     "Gap end" : {
       "localizations" : {
         "ja" : {
@@ -1897,12 +1947,32 @@
         }
       }
     },
+    "Give the machine an IP address the Mac can reach" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac から到達できる IP アドレスをマシンに割り当てる"
+          }
+        }
+      }
+    },
     "Hide this project's containers" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "このプロジェクトのコンテナを隠す"
+          }
+        }
+      }
+    },
+    "IP address" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IP アドレス"
           }
         }
       }
@@ -3303,6 +3373,26 @@
         }
       }
     },
+    "The address appears in the list once the machine starts. This can't be undone here." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレスはマシンの起動後に一覧に表示されます。この設定はここでは元に戻せません。"
+          }
+        }
+      }
+    },
+    "The background helper was updated." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントを更新しました。"
+          }
+        }
+      }
+    },
     "The config file differs from the running VM. Restart to apply it." : {
       "localizations" : {
         "ja" : {
@@ -3329,6 +3419,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ディスクは、VM を作り直さない限り現在の %lld GiB より小さくできません。"
+          }
+        }
+      }
+    },
+    "The disk can't go below its current %lld GiB." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスクは現在の %lld GiB より小さくできません。"
           }
         }
       }
@@ -3429,6 +3529,16 @@
         }
       }
     },
+    "This can interrupt VM or machine operations that are in progress." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行中の VM やマシンの操作が中断される場合があります。"
+          }
+        }
+      }
+    },
     "This container is busy" : {
       "localizations" : {
         "ja" : {
@@ -3505,6 +3615,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未使用"
+          }
+        }
+      }
+    },
+    "Updating the background helper…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントを更新中…"
           }
         }
       }

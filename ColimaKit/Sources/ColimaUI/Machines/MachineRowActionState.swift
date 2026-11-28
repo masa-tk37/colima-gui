@@ -19,7 +19,8 @@ struct MachineRowCapabilities: Equatable {
   }
 
   init(
-    canStart: Bool, canStop: Bool, canDelete: Bool, canEdit: Bool, canOpenShell: Bool, canCancelCreate: Bool
+    canStart: Bool, canStop: Bool, canDelete: Bool, canEdit: Bool, canOpenShell: Bool,
+    canCancelCreate: Bool
   ) {
     self.canStart = canStart
     self.canStop = canStop
@@ -48,7 +49,9 @@ struct MachineRowActionState: Equatable {
 
   @MainActor
   init(row: MachineRow, controller: MachineController) {
-    self.init(display: row.display, capabilities: MachineRowCapabilities(name: row.name, controller: controller))
+    self.init(
+      display: row.display,
+      capabilities: MachineRowCapabilities(name: row.name, controller: controller))
   }
 
   init(display: MachineDisplayState, capabilities: MachineRowCapabilities) {

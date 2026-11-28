@@ -19,16 +19,19 @@ struct MachineCommandTests {
 
   private func editSpec(memoryGiB: Double = 6.5, mounts: [MachineMount]? = nil) -> MachineEditSpec {
     MachineEditSpec(
-      resources: MachineResources(cpus: 4, memoryGiB: memoryGiB, diskGiB: 120), mounts: mounts ?? [home])
+      resources: MachineResources(cpus: 4, memoryGiB: memoryGiB, diskGiB: 120),
+      mounts: mounts ?? [home])
   }
 
   @Test func createBuildsTheDocumentedArguments() {
     let arguments = MachineCommand.create(createSpec()).arguments
     #expect(
       arguments == [
-        "create", "--tty=false", "--name=cg-dev", "--vm-type=vz", "--cpus=2", "--memory=4", "--disk=100",
+        "create", "--tty=false", "--name=cg-dev", "--vm-type=vz", "--cpus=2", "--memory=4",
+        "--disk=100",
         "--containerd=none",
         #"--set=.mounts = [{"location":"/Users/masahiro","mountPoint":"/Users/masahiro","writable":true}]"#,
+        #"--set=.networks += [{"vzNAT": true}]"#,
         #"--set=.env.COLIMAGUI_TEMPLATE = "ubuntu-24.04""#,
         "template:ubuntu-24.04",
       ])
@@ -52,7 +55,8 @@ struct MachineCommandTests {
   @Test func startStopAndDeleteBuildTheDocumentedArguments() {
     #expect(MachineCommand.start(name).arguments == ["start", "--tty=false", "cg-dev"])
     #expect(MachineCommand.stop(name).arguments == ["stop", "--tty=false", "cg-dev"])
-    #expect(MachineCommand.delete(name).arguments == ["delete", "--tty=false", "--force", "cg-dev"])
+    #expect(
+      MachineCommand.delete(name).arguments == ["delete", "--tty=false", "--force", "cg-dev"])
   }
 
   @Test func editBuildsTheDocumentedArgumentsAndLeavesTheMarkAlone() {
@@ -63,6 +67,16 @@ struct MachineCommandTests {
         #"--set=.mounts = [{"location":"/Users/masahiro","mountPoint":"/Users/masahiro","writable":true}]"#,
       ])
     #expect(!arguments.joined(separator: " ").contains(".env"))
+    #expect(!arguments.joined(separator: " ").contains(".networks"))
+  }
+
+  @Test func editAddsAVZNATNetworkOnlyWhenAsked() throws {
+    let spec = MachineEditSpec(
+      resources: MachineResources(cpus: 4, memoryGiB: 6.5, diskGiB: 120), mounts: [],
+      addReachableNetwork: true)
+
+    #expect(
+      MachineCommand.edit(name, spec).arguments.last == #"--set=.networks += [{"vzNAT": true}]"#)
   }
 
   @Test func mountsKeepCommasQuotesAndBackslashesInsideOneArgument() throws {

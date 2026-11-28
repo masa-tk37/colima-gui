@@ -33,7 +33,8 @@ struct MachineCreateFormPresentation: Equatable {
     guard case .failed(let error) = templates else { return nil }
     switch error {
     case .limactlMissing:
-      return String(localized: "limactl was not found. Install Lima, then try again.", bundle: #bundle)
+      return String(
+        localized: "limactl was not found. Install Lima, then try again.", bundle: #bundle)
     case .launchFailed(let reason):
       return reason
     case .nonZeroExit(_, let output):
@@ -74,7 +75,8 @@ struct MachineCreateFormPresentation: Equatable {
   }
 
   func errors(for field: MachineField) -> [String] {
-    guard case .invalid(let failure, let submitted) = attempt, value(of: field, in: input) == value(of: field, in: submitted)
+    guard case .invalid(let failure, let submitted) = attempt,
+      value(of: field, in: input) == value(of: field, in: submitted)
     else { return [] }
     return failure.fields.filter { $0.field == field }.map(\.message)
   }

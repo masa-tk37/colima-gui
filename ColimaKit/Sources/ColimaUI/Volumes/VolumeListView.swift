@@ -37,7 +37,8 @@ public struct VolumeListView: View {
           VolumePruneStatus(
             store: store, controller: controller, pruneRequestResult: pruneRequestResult)
           if rows.isEmpty {
-            ContentUnavailableView(LocalizedStringResource("No volumes", bundle: #bundle), systemImage: "externaldrive",
+            ContentUnavailableView(
+              LocalizedStringResource("No volumes", bundle: #bundle), systemImage: "externaldrive",
               description: Text("Volumes you create appear here.", bundle: #bundle))
           } else {
             table(rows)
@@ -68,9 +69,11 @@ public struct VolumeListView: View {
       }
       .disabled((selectedRow.map { store.removing.contains($0.id) } ?? true) || store.isPruning)
       .help(LocalizedStringResource("Delete the selected volume", bundle: #bundle))
-      Button(LocalizedStringResource("Delete unused", bundle: #bundle), systemImage: "xmark.bin") { Task { await requestPrune() } }
-        .disabled(store.isPruning || !controller.isDockerReady)
-        .help(LocalizedStringResource("Delete volumes that no container uses", bundle: #bundle))
+      Button(LocalizedStringResource("Delete unused", bundle: #bundle), systemImage: "xmark.bin") {
+        Task { await requestPrune() }
+      }
+      .disabled(store.isPruning || !controller.isDockerReady)
+      .help(LocalizedStringResource("Delete volumes that no container uses", bundle: #bundle))
       Button(LocalizedStringResource("Refresh", bundle: #bundle), systemImage: "arrow.clockwise") {
         pruneRequestResult = nil
         Task { await store.refresh() }
@@ -104,11 +107,13 @@ public struct VolumeListView: View {
         nameCell(row)
       }
       .width(min: 160, ideal: 260)
-      TableColumn(LocalizedStringResource("Driver", bundle: #bundle), value: \.volume.driver) { row in
+      TableColumn(LocalizedStringResource("Driver", bundle: #bundle), value: \.volume.driver) {
+        row in
         Text(verbatim: row.volume.driver)
       }
       .width(min: 60, ideal: 80)
-      TableColumn(LocalizedStringResource("Created", bundle: #bundle), value: \.sortCreatedAt) { row in
+      TableColumn(LocalizedStringResource("Created", bundle: #bundle), value: \.sortCreatedAt) {
+        row in
         creationDate(row)
       }
       .width(min: 120, ideal: 150)
@@ -128,8 +133,11 @@ public struct VolumeListView: View {
     }
     .contextMenu(forSelectionType: VolumeRow.ID.self) { ids in
       if let id = ids.first, let row = rows.first(where: { $0.id == id }) {
-        Button(LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash", role: .destructive) { store.requestDelete(row) }
-          .disabled(store.removing.contains(row.id) || store.isPruning)
+        Button(
+          LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash",
+          role: .destructive
+        ) { store.requestDelete(row) }
+        .disabled(store.removing.contains(row.id) || store.isPruning)
       }
     }
   }
@@ -141,9 +149,13 @@ public struct VolumeListView: View {
         .truncationMode(.middle)
       if row.volume.isAnonymous {
         TagBadge(title: LocalizedStringResource("Anonymous", bundle: #bundle))
-          .help(LocalizedStringResource("An anonymous volume created automatically when a container was created", bundle: #bundle))
+          .help(
+            LocalizedStringResource(
+              "An anonymous volume created automatically when a container was created",
+              bundle: #bundle))
       }
-      RemovalStatusCell(isRemoving: store.removing.contains(row.id), failure: store.removalFailures[row.id])
+      RemovalStatusCell(
+        isRemoving: store.removing.contains(row.id), failure: store.removalFailures[row.id])
     }
     .help(row.volume.name)
   }

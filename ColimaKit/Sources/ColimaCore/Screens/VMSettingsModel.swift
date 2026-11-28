@@ -72,7 +72,9 @@ public final class VMSettingsModel {
 
   /// The smallest disk a save accepts: the VM's current disk, since only a recreate can shrink it.
   public var diskFloorGiB: Int? {
-    guard case .save = primaryAction, case .present(let actual) = controller.observation else { return nil }
+    guard case .save = primaryAction, case .present(let actual) = controller.observation else {
+      return nil
+    }
     return Self.diskFloorGiB(of: actual)
   }
 
@@ -138,9 +140,12 @@ public final class VMSettingsModel {
 
   private func save() -> SettingsSubmitResult {
     guard case .present(let actual) = controller.observation else {
-      return .unavailable(reason: String(localized: "Could not check the VM state.", bundle: #bundle))
+      return .unavailable(
+        reason: String(localized: "Could not check the VM state.", bundle: #bundle))
     }
-    guard let spec = validated(diskFloorGiB: Self.diskFloorGiB(of: actual)) else { return .invalid(fieldErrors) }
+    guard let spec = validated(diskFloorGiB: Self.diskFloorGiB(of: actual)) else {
+      return .invalid(fieldErrors)
+    }
     do {
       try files.writeProfileSettings(spec.resources)
     } catch {
@@ -154,7 +159,8 @@ public final class VMSettingsModel {
 
   private func recreate() async -> SettingsSubmitResult {
     guard case .known(let current) = instanceVMType else {
-      return .unavailable(reason: String(localized: "Could not check the VM type.", bundle: #bundle))
+      return .unavailable(
+        reason: String(localized: "Could not check the VM type.", bundle: #bundle))
     }
     guard let spec = validated(diskFloorGiB: nil) else { return .invalid(fieldErrors) }
     guard let plan = await makePlan(spec: spec, current: current) else {
@@ -168,7 +174,9 @@ public final class VMSettingsModel {
       case .confirmationRequested: return .recreateRequested
       case .rejected(let error): return .recreateRejected(error)
       case .busy: return .busy
-      case .nothingToRetry: return .failed(reason: String(localized: "Could not start recreating the VM.", bundle: #bundle))
+      case .nothingToRetry:
+        return .failed(
+          reason: String(localized: "Could not start recreating the VM.", bundle: #bundle))
       }
     }
   }
@@ -187,10 +195,14 @@ public final class VMSettingsModel {
   }
 
   private func create() -> SettingsSubmitResult {
-    guard controller.isColimaFound else { return .failed(reason: String(localized: "colima was not found.", bundle: #bundle)) }
+    guard controller.isColimaFound else {
+      return .failed(reason: String(localized: "colima was not found.", bundle: #bundle))
+    }
     guard let spec = validated(diskFloorGiB: nil) else { return .invalid(fieldErrors) }
     controller.create(spec)
-    guard controller.activeOperation != nil else { return .failed(reason: String(localized: "Could not start creating the VM.", bundle: #bundle)) }
+    guard controller.activeOperation != nil else {
+      return .failed(reason: String(localized: "Could not start creating the VM.", bundle: #bundle))
+    }
     return .createStarted
   }
 
@@ -226,7 +238,10 @@ public final class VMSettingsModel {
     } catch {
       ColimaLog.vm.error("settings file unreadable while loading the form")
       profile = nil
-      loadFailureReason = String(localized: "Could not read the settings file, so defaults are shown. \(Self.describe(error))", bundle: #bundle)
+      loadFailureReason = String(
+        localized:
+          "Could not read the settings file, so defaults are shown. \(Self.describe(error))",
+        bundle: #bundle)
     }
   }
 
@@ -249,12 +264,14 @@ public final class VMSettingsModel {
   private func readInstanceVMType() -> InstanceVMTypeReading {
     do {
       guard let type = try files.readInstanceVMType() else {
-        return .unreadable(reason: String(localized: "The VM type state file was not found.", bundle: #bundle))
+        return .unreadable(
+          reason: String(localized: "The VM type state file was not found.", bundle: #bundle))
       }
       return .known(type)
     } catch {
       return .unreadable(
-        reason: String(localized: "Could not read the VM type. \(Self.describe(error))", bundle: #bundle))
+        reason: String(
+          localized: "Could not read the VM type. \(Self.describe(error))", bundle: #bundle))
     }
   }
 
@@ -272,10 +289,14 @@ public final class VMSettingsModel {
 
   private static func describe(_ error: ColimaFileError) -> String {
     switch error {
-    case .unreadable(let path, let reason): String(localized: "Could not read \(path): \(reason)", bundle: #bundle)
+    case .unreadable(let path, let reason):
+      String(localized: "Could not read \(path): \(reason)", bundle: #bundle)
     case .unexpectedFormat(let key, let reason):
-      String(localized: "The format of \(key) in the settings file is not as expected: \(reason)", bundle: #bundle)
-    case .writeFailed(let path, let reason): String(localized: "Could not write to \(path): \(reason)", bundle: #bundle)
+      String(
+        localized: "The format of \(key) in the settings file is not as expected: \(reason)",
+        bundle: #bundle)
+    case .writeFailed(let path, let reason):
+      String(localized: "Could not write to \(path): \(reason)", bundle: #bundle)
     }
   }
 }

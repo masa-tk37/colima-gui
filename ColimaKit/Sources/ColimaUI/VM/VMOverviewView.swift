@@ -13,7 +13,8 @@ public struct VMOverviewView: View {
   /// - Parameter retryRecreateResult: initial value of what `requestRetryRecreate()` returned, so a static preview
   ///   can show it.
   public init(
-    controller: VMController, usageMonitor: VMUsageMonitor, retryRecreateResult: RecreateRequestResult? = nil
+    controller: VMController, usageMonitor: VMUsageMonitor,
+    retryRecreateResult: RecreateRequestResult? = nil
   ) {
     self.controller = controller
     self.usageMonitor = usageMonitor
@@ -62,7 +63,11 @@ public struct VMOverviewView: View {
       .padding(20)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .onGeometryChange(for: Bool.self) { $0.size.width >= Self.sideBySideMinWidth } action: { isWide = $0 }
+    .onGeometryChange(for: Bool.self) {
+      $0.size.width >= Self.sideBySideMinWidth
+    } action: {
+      isWide = $0
+    }
   }
 
   @ToolbarContentBuilder

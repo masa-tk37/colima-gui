@@ -37,10 +37,12 @@ public struct ImageListView: View {
       }
       .disabled(selectedRow.map { store.removing.contains($0.reference) } ?? true)
       .help(LocalizedStringResource("Delete the selected image", bundle: #bundle))
-      Button(LocalizedStringResource("Refresh", bundle: #bundle), systemImage: "arrow.clockwise") { Task { await store.refresh() } }
-        .keyboardShortcut("r", modifiers: .command)
-        .disabled(store.images.isRefreshing || controller.dockerAvailability != .ready)
-        .help(LocalizedStringResource("Refresh the image list", bundle: #bundle))
+      Button(LocalizedStringResource("Refresh", bundle: #bundle), systemImage: "arrow.clockwise") {
+        Task { await store.refresh() }
+      }
+      .keyboardShortcut("r", modifiers: .command)
+      .disabled(store.images.isRefreshing || controller.dockerAvailability != .ready)
+      .help(LocalizedStringResource("Refresh the image list", bundle: #bundle))
     }
   }
 
@@ -59,7 +61,8 @@ public struct ImageListView: View {
       await store.refresh()
     } content: { rows in
       if rows.isEmpty {
-        ContentUnavailableView(LocalizedStringResource("No images", bundle: #bundle), systemImage: "square.stack.3d.up",
+        ContentUnavailableView(
+          LocalizedStringResource("No images", bundle: #bundle), systemImage: "square.stack.3d.up",
           description: Text("Images you pull appear here.", bundle: #bundle))
       } else {
         table(rows)
@@ -74,7 +77,8 @@ public struct ImageListView: View {
   private func table(_ rows: [ImageRow]) -> some View {
     let sorted = rows.sorted(using: sortOrder + [KeyPathComparator(\ImageRow.id)])
     return Table(sorted, selection: $selection, sortOrder: $sortOrder) {
-      TableColumn(LocalizedStringResource("Repository", bundle: #bundle), value: \.repository) { row in
+      TableColumn(LocalizedStringResource("Repository", bundle: #bundle), value: \.repository) {
+        row in
         HStack(spacing: 6) {
           nameText(row.repository)
           // Shown only while deleting or after a failure, so it needs no column of its own.
@@ -106,8 +110,11 @@ public struct ImageListView: View {
     .safeAreaBar(edge: .bottom) { ListSummaryBar(text: summary(rows)) }
     .contextMenu(forSelectionType: ImageRow.ID.self) { ids in
       if let id = ids.first, let row = rows.first(where: { $0.id == id }) {
-        Button(LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash", role: .destructive) { store.requestDelete(row) }
-          .disabled(store.removing.contains(row.reference))
+        Button(
+          LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash",
+          role: .destructive
+        ) { store.requestDelete(row) }
+        .disabled(store.removing.contains(row.reference))
       }
     }
   }

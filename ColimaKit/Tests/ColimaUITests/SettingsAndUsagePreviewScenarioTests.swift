@@ -60,7 +60,9 @@ struct SettingsAndUsagePreviewScenarioTests {
     #expect(reason.contains("Could not check the VM state"))
 
     let unreadable = await VMSettingsModelPreviews.make(.unavailableVMTypeUnreadable)
-    #expect(unreadable.settings.primaryAction == .unavailable(reason: "The VM type state file was not found."))
+    #expect(
+      unreadable.settings.primaryAction
+        == .unavailable(reason: "The VM type state file was not found."))
   }
 
   @Test func submittedInvalidInputLeavesFieldErrors() async {

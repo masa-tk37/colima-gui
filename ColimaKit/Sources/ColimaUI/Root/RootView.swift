@@ -58,6 +58,7 @@ public struct RootView: View {
         screen
       }
     }
+    .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
     .sidebarSelectionForCommands($selection)
   }
 
@@ -72,6 +73,7 @@ public struct RootView: View {
         }
       }
     }
+    .scrollEdgeEffectStyle(.hard, for: .top)
     .accessibilityLabel(LocalizedStringResource("Sidebar", bundle: #bundle))
   }
 
@@ -128,7 +130,8 @@ public struct RootView: View {
     } else {
       ContentUnavailableView(
         LocalizedStringResource("Select a container", bundle: #bundle), systemImage: "shippingbox",
-        description: Text("Choose a container from the list to see its details, logs, and stats.", bundle: #bundle))
+        description: Text(
+          "Choose a container from the list to see its details, logs, and stats.", bundle: #bundle))
     }
   }
 }

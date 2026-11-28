@@ -10,15 +10,6 @@ private func machine(_ name: String) throws -> MachineName {
   try MachineName.parse(name, limaHomeUTF8Count: 20).get()
 }
 
-private func waitUntil(_ condition: () async -> Bool) async -> Bool {
-  let deadline = ContinuousClock.now + .seconds(10)
-  while ContinuousClock.now < deadline {
-    if await condition() { return true }
-    try? await Task.sleep(for: .milliseconds(20))
-  }
-  return false
-}
-
 private final class VersionedAgent: NSObject, NSXPCListenerDelegate, ColimaAgentProtocol,
   @unchecked Sendable
 {
@@ -45,6 +36,8 @@ private final class VersionedAgent: NSObject, NSXPCListenerDelegate, ColimaAgent
     return true
   }
 
+  func identify(reply: @escaping @Sendable (String?) -> Void) { reply(nil) }
+
   func hello(reply: @escaping @Sendable (Int) -> Void) {
     counts.withLock { $0.hello += 1 }
     if let version { reply(version) }
@@ -65,10 +58,12 @@ private final class VersionedAgent: NSObject, NSXPCListenerDelegate, ColimaAgent
   }
 }
 
-private func client(for agent: VersionedAgent, acceptTimeout: Duration = .seconds(10)) -> AgentClient {
+private func client(for agent: VersionedAgent, acceptTimeout: Duration = .seconds(10))
+  -> AgentClient
+{
   AgentClient(
     makeConnection: { NSXPCConnection(listenerEndpoint: agent.listener.endpoint) },
-    registration: { .enabled }, acceptTimeout: acceptTimeout)
+    acceptTimeout: acceptTimeout, expectedBuild: nil, registrar: .inert)
 }
 
 @Suite("Agent client machine operations", .serialized)
@@ -116,7 +111,8 @@ struct AgentMachineClientTests {
 
     let second = await collectEvents(await agent.client().run(.stop(dev)))
 
-    #expect(second == [.launchFailed(reason: AgentMessages.rejected(.busy, for: .machine(dev.key)))])
+    #expect(
+      second == [.launchFailed(reason: AgentMessages.rejected(.busy, for: .machine(dev.key)))])
     #expect(AgentMessages.rejected(.busy, for: .machine(dev.key)) != AgentMessages.rejected(.busy))
     #expect(await first.terminate())
     while await iterator.next() != nil {}
@@ -131,7 +127,8 @@ struct AgentMachineClientTests {
 
     let events = await collectEvents(await agent.client().run(.start(dev)))
 
-    #expect(events == [.launchFailed(reason: AgentMessages.rejected(.busy, for: .machine(dev.key)))])
+    #expect(
+      events == [.launchFailed(reason: AgentMessages.rejected(.busy, for: .machine(dev.key)))])
   }
 
   @Test func aBusyColimaKeepsTheColimaWording() async throws {
@@ -238,7 +235,8 @@ struct AgentMachineClientTests {
     let agent = VersionedAgent(version: AgentXPC.protocolVersion)
     let client = AgentClient(
       makeConnection: { NSXPCConnection(listenerEndpoint: agent.listener.endpoint) },
-      registration: { .notRegistered }, acceptTimeout: .seconds(10))
+      acceptTimeout: .seconds(10), expectedBuild: nil,
+      registrar: FakeRegistrar(.notRegistered).registrar)
 
     #expect(await client.activeRuns() == nil)
     #expect(await client.terminateEarlierRun(runID: UUID()) == false)

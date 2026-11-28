@@ -36,34 +36,38 @@ public struct VMSettingsView: View {
       Section(LocalizedStringResource("Resources", bundle: #bundle)) {
         ResourceSlider(
           title: LocalizedStringResource("CPU", bundle: #bundle), text: $model.cpusText,
-          range: 1...host.cpus, field: .cpu, errors: model.fieldErrors,
-          isUnapplied: model.unappliedFields.contains(.cpu),
-          maximumLabel: Text("Unlimited", bundle: #bundle)
+          range: 1...host.cpus, maximumLabel: Text("Unlimited", bundle: #bundle)
         ) { cores in
           Int(cores) == host.cpus
             ? Text("Unlimited (\(host.cpus) cores)", bundle: #bundle)
             : Text("\(Int(cores)) cores", bundle: #bundle)
+        } notes: {
+          fieldNotes(.cpu)
         }
         ResourceSlider(
           title: LocalizedStringResource("Memory", bundle: #bundle), text: $model.memoryGiBText,
-          range: 1...host.memoryGiB, field: .memory, errors: model.fieldErrors,
-          isUnapplied: model.unappliedFields.contains(.memory),
-          maximumLabel: Text(verbatim: "\(host.memoryGiB) GiB")
+          range: 1...host.memoryGiB, maximumLabel: Text(verbatim: "\(host.memoryGiB) GiB")
         ) { gib in
           Text(verbatim: "\(gib.formatted(.number.precision(.fractionLength(0...1)))) GiB")
+        } notes: {
+          fieldNotes(.memory)
         }
         ResourceSlider(
           title: LocalizedStringResource("Disk", bundle: #bundle), text: $model.diskGiBText,
-          range: diskRange, step: sliderStep(spanning: diskRange), field: .disk, errors: model.fieldErrors,
-          isUnapplied: model.unappliedFields.contains(.disk),
+          range: diskRange, step: sliderStep(spanning: diskRange),
           maximumLabel: Text(verbatim: "\(host.diskGiB) GiB")
         ) { gib in
           Text(verbatim: "\(Int(gib)) GiB")
+        } notes: {
+          fieldNotes(.disk)
         }
         if let floor = model.diskFloorGiB {
-          Text("The disk can't go below its current \(floor) GiB without recreating the VM.", bundle: #bundle)
-            .font(.callout)
-            .foregroundStyle(.secondary)
+          Text(
+            "The disk can't go below its current \(floor) GiB without recreating the VM.",
+            bundle: #bundle
+          )
+          .font(.callout)
+          .foregroundStyle(.secondary)
         }
       }
       Section(LocalizedStringResource("VM type", bundle: #bundle)) {
@@ -85,10 +89,18 @@ public struct VMSettingsView: View {
     }
   }
 
-  /// The floor can exceed the volume's capacity (a sparse disk image), so the range never inverts.
+  @ViewBuilder
+  private func fieldNotes(_ field: SettingsField) -> some View {
+    if model.unappliedFields.contains(field) {
+      UnappliedNote()
+    }
+    ForEach(model.fieldErrors.filter { $0.field == field }, id: \.message) { error in
+      FieldErrorNote(message: error.message)
+    }
+  }
+
   private var diskRange: ClosedRange<Int> {
-    let floor = model.diskFloorGiB ?? 1
-    return floor...max(floor, host.diskGiB)
+    diskSliderRange(floorGiB: model.diskFloorGiB, host: host)
   }
 
   // MARK: VM type
@@ -141,7 +153,10 @@ public struct VMSettingsView: View {
     }
     switch action {
     case .recreate:
-      Label(LocalizedStringResource("Changing the VM type recreates the VM. All data inside the VM is deleted.", bundle: #bundle),
+      Label(
+        LocalizedStringResource(
+          "Changing the VM type recreates the VM. All data inside the VM is deleted.",
+          bundle: #bundle),
         systemImage: "exclamationmark.triangle.fill"
       )
       .symbolRenderingMode(.multicolor)
@@ -211,64 +226,16 @@ extension VMObservation {
   }
 }
 
-/// The form keeps text, so a value set elsewhere (a fraction of a GiB, more than this Mac has) shows as it is until
-/// the slider is moved; moving it writes whole numbers.
-private struct ResourceSlider<ValueLabel: View>: View {
-  let title: LocalizedStringResource
-  @Binding var text: String
-  let range: ClosedRange<Int>
-  var step: Int = 1
-  let field: SettingsField
-  let errors: [SettingsFieldError]
-  let isUnapplied: Bool
-  let maximumLabel: Text
-  @ViewBuilder let valueLabel: (Double) -> ValueLabel
-
-  var body: some View {
-    let value = Double(text.trimmingCharacters(in: .whitespaces))
-    let lower = Double(range.lowerBound)
-    let upper = max(Double(range.upperBound), value ?? 0, lower + 1)
-    // A slider's stops start at its lower end, so the track starts at a multiple of the step to keep them round.
-    let stepValue = Double(step)
-    let trackLower = (lower / stepValue).rounded(.down) * stepValue
-    let trackUpper = (upper / stepValue).rounded(.up) * stepValue
-    let binding = Binding(
-      get: { min(max(value ?? lower, lower), upper) },
-      set: { text = String(Int(min(max($0, lower), upper).rounded())) })
-    VStack(alignment: .leading, spacing: 6) {
-      LabeledContent(title) {
-        Group {
-          if let value { valueLabel(value) } else { Text(verbatim: "—") }
-        }
-        .monospacedDigit()
-        .foregroundStyle(.secondary)
-      }
-      Slider(value: binding, in: trackLower...trackUpper, step: stepValue) {
-        Text(title)
-      } minimumValueLabel: {
-        Text(verbatim: "\(range.lowerBound)")
-      } maximumValueLabel: {
-        maximumLabel
-      }
-      .labelsHidden()
-      .font(.caption)
-      .foregroundStyle(.secondary)
-      if isUnapplied {
-        UnappliedNote()
-      }
-      ForEach(errors.filter { $0.field == field }, id: \.message) { error in
-        FieldErrorNote(message: error.message)
-      }
-    }
-  }
-}
-
 private struct UnappliedNote: View {
   var body: some View {
-    Label(LocalizedStringResource("The config file differs from the running VM. Restart to apply it.", bundle: #bundle), systemImage: "arrow.triangle.2.circlepath")
-      .font(.callout)
-      .foregroundStyle(.orange)
-      .fixedSize(horizontal: false, vertical: true)
+    Label(
+      LocalizedStringResource(
+        "The config file differs from the running VM. Restart to apply it.", bundle: #bundle),
+      systemImage: "arrow.triangle.2.circlepath"
+    )
+    .font(.callout)
+    .foregroundStyle(.orange)
+    .fixedSize(horizontal: false, vertical: true)
   }
 }
 
@@ -292,29 +259,54 @@ private struct ResultNote: View {
   var body: some View {
     switch result {
     case .saved(.appliesOnNextStart):
-      Label(LocalizedStringResource("Saved. The changes apply the next time the VM starts.", bundle: #bundle), systemImage: "checkmark.circle.fill")
-        .foregroundStyle(.green)
+      Label(
+        LocalizedStringResource(
+          "Saved. The changes apply the next time the VM starts.", bundle: #bundle),
+        systemImage: "checkmark.circle.fill"
+      )
+      .foregroundStyle(.green)
     case .saved(.restartRequired):
       VStack(alignment: .leading, spacing: 8) {
-        Label(LocalizedStringResource("Saved. Restart the VM to apply the changes.", bundle: #bundle), systemImage: "checkmark.circle.fill")
-          .foregroundStyle(.green)
+        Label(
+          LocalizedStringResource("Saved. Restart the VM to apply the changes.", bundle: #bundle),
+          systemImage: "checkmark.circle.fill"
+        )
+        .foregroundStyle(.green)
         if canRestart {
-          Button(LocalizedStringResource("Restart", bundle: #bundle), systemImage: "arrow.clockwise", action: restart)
-            .disabled(restartDisabled)
+          Button(
+            LocalizedStringResource("Restart", bundle: #bundle), systemImage: "arrow.clockwise",
+            action: restart
+          )
+          .disabled(restartDisabled)
         }
       }
     case .recreateRequested:
-      Label(LocalizedStringResource("A confirmation will appear. If you approve, the VM is deleted and recreated.", bundle: #bundle), systemImage: "questionmark.circle")
-        .foregroundStyle(.secondary)
+      Label(
+        LocalizedStringResource(
+          "A confirmation will appear. If you approve, the VM is deleted and recreated.",
+          bundle: #bundle), systemImage: "questionmark.circle"
+      )
+      .foregroundStyle(.secondary)
     case .createStarted:
-      Label(LocalizedStringResource("Started creating the VM.", bundle: #bundle), systemImage: "play.circle.fill")
-        .foregroundStyle(.secondary)
+      Label(
+        LocalizedStringResource("Started creating the VM.", bundle: #bundle),
+        systemImage: "play.circle.fill"
+      )
+      .foregroundStyle(.secondary)
     case .invalid:
-      Label(LocalizedStringResource("Some fields have errors. Check the message under each field.", bundle: #bundle), systemImage: "exclamationmark.circle.fill")
-        .foregroundStyle(.red)
+      Label(
+        LocalizedStringResource(
+          "Some fields have errors. Check the message under each field.", bundle: #bundle),
+        systemImage: "exclamationmark.circle.fill"
+      )
+      .foregroundStyle(.red)
     case .busy:
-      Label(LocalizedStringResource("Can't run this while another operation is running.", bundle: #bundle), systemImage: "hourglass")
-        .foregroundStyle(.secondary)
+      Label(
+        LocalizedStringResource(
+          "Can't run this while another operation is running.", bundle: #bundle),
+        systemImage: "hourglass"
+      )
+      .foregroundStyle(.secondary)
     case .unavailable(let reason):
       Label(reason, systemImage: "slash.circle")
         .foregroundStyle(.secondary)
@@ -337,10 +329,4 @@ private struct ResultNote: View {
         bundle: #bundle)
     }
   }
-}
-
-/// Keeps a wide range from becoming a solid row of tick marks.
-private func sliderStep(spanning range: ClosedRange<Int>) -> Int {
-  let span = range.upperBound - range.lowerBound
-  return [1, 2, 5, 10, 20, 50, 100].first { span / $0 <= 24 } ?? 100
 }

@@ -40,12 +40,19 @@ public struct MenuBarContentView: View {
       .padding(.vertical, 4)
       Divider()
       VStack(alignment: .leading, spacing: 0) {
-        MenuRow(LocalizedStringResource("Open main window", bundle: #bundle), systemImage: "sidebar.left", action: openMainWindow)
-        MenuRow(LocalizedStringResource("Show operation log", bundle: #bundle), systemImage: "text.alignleft") {
+        MenuRow(
+          LocalizedStringResource("Open main window", bundle: #bundle), systemImage: "sidebar.left",
+          action: openMainWindow)
+        MenuRow(
+          LocalizedStringResource("Show operation log", bundle: #bundle),
+          systemImage: "text.alignleft"
+        ) {
           OperationLogWindow.open(with: openWindow)
         }
-        MenuRow(LocalizedStringResource("Quit", bundle: #bundle), systemImage: "power") { NSApplication.shared.terminate(nil) }
-          .keyboardShortcut("q")
+        MenuRow(LocalizedStringResource("Quit", bundle: #bundle), systemImage: "power") {
+          NSApplication.shared.terminate(nil)
+        }
+        .keyboardShortcut("q")
       }
       .padding(.vertical, 4)
     }
@@ -60,7 +67,9 @@ public struct MenuBarContentView: View {
     case .start(let title):
       MenuRow(title, systemImage: "play.fill") { controller.start() }
     case .stop where !isMenuBarConfirmationPending:
-      MenuRow(LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill") { controller.requestStop(from: .menuBar) }
+      MenuRow(LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill") {
+        controller.requestStop(from: .menuBar)
+      }
     case .stop, .none:
       EmptyView()
     }

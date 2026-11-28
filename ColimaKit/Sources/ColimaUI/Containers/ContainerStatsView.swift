@@ -15,7 +15,9 @@ public struct ContainerStatsView: View {
         ProgressView(LocalizedStringResource("Loading stats", bundle: #bundle))
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       case .notRunning:
-        ContentUnavailableView(LocalizedStringResource("Can't show stats", bundle: #bundle), systemImage: "chart.line.downtrend.xyaxis",
+        ContentUnavailableView(
+          LocalizedStringResource("Can't show stats", bundle: #bundle),
+          systemImage: "chart.line.downtrend.xyaxis",
           description: Text(session.state.message ?? ""))
       case .running, .containerStopped:
         charts
@@ -33,15 +35,24 @@ public struct ContainerStatsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         GroupBox {
-          UsageChart(LocalizedStringResource("CPU", bundle: #bundle), series: session.cpu, metric: .cpuPercent)
-            .padding(4)
+          UsageChart(
+            LocalizedStringResource("CPU", bundle: #bundle), series: session.cpu,
+            metric: .cpuPercent
+          )
+          .padding(4)
         }
-        Text("One CPU core is 100%, so a container using several cores can exceed 100%.", bundle: #bundle)
-          .font(.caption)
-          .foregroundStyle(.secondary)
+        Text(
+          "One CPU core is 100%, so a container using several cores can exceed 100%.",
+          bundle: #bundle
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
         GroupBox {
-          UsageChart(LocalizedStringResource("Memory", bundle: #bundle), series: session.memory, metric: .memoryBytes)
-            .padding(4)
+          UsageChart(
+            LocalizedStringResource("Memory", bundle: #bundle), series: session.memory,
+            metric: .memoryBytes
+          )
+          .padding(4)
         }
       }
       .padding()

@@ -8,9 +8,12 @@ public enum MachineCreateOutcome: Sendable, Equatable {
 
 extension MachineController {
   /// The slot is taken before the first suspension, so a second create of the same name cannot also pass.
-  public func create(_ input: MachineFormInput, templates offered: [MachineTemplate]) async -> MachineCreateOutcome {
+  public func create(_ input: MachineFormInput, templates offered: [MachineTemplate]) async
+    -> MachineCreateOutcome
+  {
     let templates = isLimactlFound ? offered : []
-    if case .success(let name) = MachineName.parse(input.name, limaHomeUTF8Count: cli.limaHomeUTF8Count),
+    if case .success(let name) = MachineName.parse(
+      input.name, limaHomeUTF8Count: cli.limaHomeUTF8Count),
       operations[name.key]?.kind == .create
     {
       return .busy
@@ -26,7 +29,8 @@ extension MachineController {
     }
 
     let key = spec.name.key
-    operations[key] = MachineOperationProgress(kind: .create, origin: .thisSession(startedAt: Date()))
+    operations[key] = MachineOperationProgress(
+      kind: .create, origin: .thisSession(startedAt: Date()))
     creatingNames[key] = spec.name
 
     // A failed read leaves the check to the agent and Lima, which refuse an existing instance without touching it.

@@ -57,7 +57,8 @@ extension MachineController {
   func begin(_ command: MachineCommand) {
     let key = command.name.key
     let startedAt = Date()
-    operations[key] = MachineOperationProgress(kind: command.kind, origin: .thisSession(startedAt: startedAt))
+    operations[key] = MachineOperationProgress(
+      kind: command.kind, origin: .thisSession(startedAt: startedAt))
     let record = MachineOperationRecord(kind: command.kind, startedAt: startedAt)
     records[key] = record
     failures[key] = nil
@@ -85,13 +86,16 @@ extension MachineController {
     case .exited(let code)?: cause = .exited(code: code)
     case .launchFailed(let reason)?: cause = .launchFailed(reason: reason)
     case .output?, nil:
-      cause = .launchFailed(reason: String(localized: "limactl output ended unexpectedly", bundle: #bundle))
+      cause = .launchFailed(
+        reason: String(localized: "limactl output ended unexpectedly", bundle: #bundle))
     }
     await finish(command, record: record, cause: cause)
   }
 
   /// The slot stays held through the final read, so the screen never shows the state from before the operation.
-  private func finish(_ command: MachineCommand, record: MachineOperationRecord, cause: MachineFailureCause?) async {
+  private func finish(
+    _ command: MachineCommand, record: MachineOperationRecord, cause: MachineFailureCause?
+  ) async {
     let key = command.name.key
     operationGeneration += 1
     let cancelAccepted = await cancelReplies[key]?.value ?? false

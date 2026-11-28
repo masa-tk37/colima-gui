@@ -32,7 +32,10 @@ public struct MachineCreateSpec: Sendable, Equatable {
   public let resources: MachineResources
   public let mounts: [MachineMount]
 
-  init(name: MachineName, template: MachineTemplate, resources: MachineResources, mounts: [MachineMount]) {
+  init(
+    name: MachineName, template: MachineTemplate, resources: MachineResources,
+    mounts: [MachineMount]
+  ) {
     self.name = name
     self.template = template
     self.resources = resources
@@ -43,14 +46,19 @@ public struct MachineCreateSpec: Sendable, Equatable {
 public struct MachineEditSpec: Sendable, Equatable {
   public let resources: MachineResources
   public let mounts: [MachineMount]
+  public let addReachableNetwork: Bool
 
-  init(resources: MachineResources, mounts: [MachineMount]) {
+  init(resources: MachineResources, mounts: [MachineMount], addReachableNetwork: Bool = false) {
     self.resources = resources
     self.mounts = mounts
+    self.addReachableNetwork = addReachableNetwork
   }
 }
 
-public enum MachineField: Sendable, Hashable { case name, template, cpu, memory, disk, mount(index: Int) }
+public enum MachineField: Sendable, Hashable {
+  case name, template, cpu, memory, disk
+  case mount(index: Int)
+}
 
 public struct MachineFieldError: Sendable, Equatable {
   public let field: MachineField

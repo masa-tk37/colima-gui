@@ -60,14 +60,13 @@ struct ContainerNetworkConnectSection: View {
             !container.networkNames.contains($0.name) && !Self.unconnectableNames.contains($0.name)
           })
       } else if let error = snapshot.error {
-        Label {
-          Text("Couldn't load networks: \(error.displayMessage)", bundle: #bundle)
-            .textSelection(.enabled)
-        } icon: {
-          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-        }
+        let reason = error.displayMessage
+        InlineErrorRow(
+          summary: LocalizedStringResource("Couldn't load networks: \(reason)", bundle: #bundle),
+          reason: reason)
       } else {
-        ProgressView(LocalizedStringResource("Loading networks…", bundle: #bundle)).controlSize(.small)
+        ProgressView(LocalizedStringResource("Loading networks…", bundle: #bundle)).controlSize(
+          .small)
       }
       failures(names: snapshot.value ?? [])
     } header: {
@@ -84,7 +83,10 @@ struct ContainerNetworkConnectSection: View {
       let target = candidates.first { $0.id == selection }?.id
       let isOperating = slots.isBusy(container.id)
       HStack {
-        Picker(LocalizedStringResource("Network", bundle: #bundle), selection: targetBinding(current: target)) {
+        Picker(
+          LocalizedStringResource("Network", bundle: #bundle),
+          selection: targetBinding(current: target)
+        ) {
           Text("Choose…", bundle: #bundle).tag(NetworkID?.none)
           ForEach(candidates) { network in
             Text(verbatim: network.name).tag(NetworkID?.some(network.id))
@@ -103,7 +105,10 @@ struct ContainerNetworkConnectSection: View {
         .foregroundStyle(.secondary)
       }
       if isRefused {
-        Label(LocalizedStringResource("Couldn't start connecting. Docker is unavailable, or this container is busy with another operation.", bundle: #bundle),
+        Label(
+          LocalizedStringResource(
+            "Couldn't start connecting. Docker is unavailable, or this container is busy with another operation.",
+            bundle: #bundle),
           systemImage: "exclamationmark.triangle.fill"
         )
         .font(.callout)
@@ -132,8 +137,11 @@ struct ContainerNetworkConnectSection: View {
     ForEach(mine.keys.sorted { $0.network.rawValue < $1.network.rawValue }, id: \.self) { pair in
       let name = names.first { $0.id == pair.network }?.name ?? pair.network.rawValue
       Label {
-        Text("Couldn't change the connection to network “\(name)”: \(mine[pair] ?? "")", bundle: #bundle)
-          .textSelection(.enabled)
+        Text(
+          "Couldn't change the connection to network “\(name)”: \(mine[pair] ?? "")",
+          bundle: #bundle
+        )
+        .textSelection(.enabled)
       } icon: {
         Image(systemName: "xmark.octagon.fill")
       }

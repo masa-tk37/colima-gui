@@ -107,7 +107,8 @@ public final class LogSession {
     confirm(completed)
     if isMalformed {
       flushPending()
-      state = .ended(.failed(String(localized: "Could not interpret the log format.", bundle: #bundle)))
+      state = .ended(
+        .failed(String(localized: "Could not interpret the log format.", bundle: #bundle)))
       streamTask?.cancel()
       return
     }
