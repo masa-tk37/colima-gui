@@ -17,6 +17,7 @@ final class AppAssembly {
   let sessions: ContainerSessionFactory
   let machineController: MachineController
   let terminal: TerminalModel
+  let agentRefresh: AgentRefreshModel
 
   private let engine: DockerEngineClient
   private let agent: AgentClient
@@ -67,6 +68,7 @@ final class AppAssembly {
       addressSource: DHCPLeaseReader()
     )
     terminal = TerminalModel(launcher: launcher, defaults: .standard)
+    agentRefresh = AgentRefreshModel(refresh: { await Self.forceRefresh(agent) })
   }
 
   func start() {
@@ -95,7 +97,7 @@ final class AppAssembly {
     }
   }
 
-  func forceRefreshAgent() async -> String? {
+  private static func forceRefresh(_ agent: AgentClient) async -> String? {
     switch await agent.updater.forceRefresh() {
     case .updated: return nil
     case .failed(let message): return message

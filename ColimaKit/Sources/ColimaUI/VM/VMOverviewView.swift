@@ -72,36 +72,9 @@ public struct VMOverviewView: View {
 
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
-    ToolbarItemGroup(placement: .primaryAction) {
-      startButton
-        .labelStyle(.titleAndIcon)
-      Button(LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill") {
-        controller.requestStop(from: .window)
-      }
-      .labelStyle(.titleAndIcon)
-      .disabled(!controller.canRequestStopOrRestart)
-      Button(LocalizedStringResource("Restart", bundle: #bundle), systemImage: "arrow.clockwise") {
-        controller.requestRestart()
-      }
-      .labelStyle(.titleAndIcon)
-      .disabled(!controller.canRequestStopOrRestart)
-    }
-    ToolbarSpacer(.fixed, placement: .primaryAction)
     ToolbarItem(placement: .primaryAction) {
       ShowOperationLogButton()
     }
-  }
-
-  /// Not prominent: the toolbar draws a prominent item as a glass group of its own, which split it from Stop and
-  /// Restart whenever the VM was stopped.
-  private var startButton: some View {
-    Button(
-      controller.observation.isAbsent
-        ? LocalizedStringResource("Create", bundle: #bundle)
-        : LocalizedStringResource("Start", bundle: #bundle),
-      systemImage: "play.fill"
-    ) { controller.start() }
-    .disabled(!controller.canStart)
   }
 
   private func requestRetryRecreate() {
@@ -112,10 +85,6 @@ public struct VMOverviewView: View {
 extension VMObservation {
   var isRunning: Bool {
     if case .present(let instance) = self { instance.runState.isRunning } else { false }
-  }
-
-  fileprivate var isAbsent: Bool {
-    if case .absent = self { true } else { false }
   }
 }
 

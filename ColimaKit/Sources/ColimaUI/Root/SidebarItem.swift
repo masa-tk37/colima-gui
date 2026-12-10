@@ -10,13 +10,13 @@ public enum SidebarItem: Hashable, CaseIterable, Sendable {
   case machines
 
   enum Group: CaseIterable {
-    case vm
+    case colima
     case docker
     case linuxMachines
 
     var title: LocalizedStringResource {
       switch self {
-      case .vm: LocalizedStringResource("VM", bundle: #bundle)
+      case .colima: LocalizedStringResource("Colima", bundle: #bundle)
       case .docker: LocalizedStringResource("Docker", bundle: #bundle)
       case .linuxMachines: LocalizedStringResource("Linux machines", bundle: #bundle)
       }
@@ -29,7 +29,7 @@ public enum SidebarItem: Hashable, CaseIterable, Sendable {
 
   var group: Group {
     switch self {
-    case .overview, .settings: .vm
+    case .overview, .settings: .colima
     case .containers, .images, .volumes, .networks: .docker
     case .machines: .linuxMachines
     }
@@ -38,7 +38,7 @@ public enum SidebarItem: Hashable, CaseIterable, Sendable {
   var title: LocalizedStringResource {
     switch self {
     case .overview: LocalizedStringResource("Overview", bundle: #bundle)
-    case .settings: LocalizedStringResource("VM settings", bundle: #bundle)
+    case .settings: LocalizedStringResource("Settings", bundle: #bundle)
     case .containers: LocalizedStringResource("Containers", bundle: #bundle)
     case .images: LocalizedStringResource("Images", bundle: #bundle)
     case .volumes: LocalizedStringResource("Volumes", bundle: #bundle)

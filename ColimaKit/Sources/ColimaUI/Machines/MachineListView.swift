@@ -4,6 +4,7 @@ import SwiftUI
 public struct MachineListView: View {
   private let controller: MachineController
   private let terminal: TerminalModel
+  private let openSettings: () -> Void
   @State private var selection: MachineKey?
   @State private var showsCreate = false
   @State private var editing: EditTarget?
@@ -13,9 +14,12 @@ public struct MachineListView: View {
     var id: MachineKey { name.key }
   }
 
-  public init(controller: MachineController, terminal: TerminalModel) {
+  public init(
+    controller: MachineController, terminal: TerminalModel, openSettings: @escaping () -> Void
+  ) {
     self.controller = controller
     self.terminal = terminal
+    self.openSettings = openSettings
   }
 
   public var body: some View {
@@ -31,7 +35,9 @@ public struct MachineListView: View {
         MachineNoticeBannerView(banner: notice) { controller.dismissNotice() }
       }
       if let failure = banners.shellFailure {
-        ShellFailureBannerView(banner: failure) { terminal.dismissLaunchFailure() }
+        ShellFailureBannerView(banner: failure, openSettings: openSettings) {
+          terminal.dismissLaunchFailure()
+        }
       }
       if let banner = banners.createFailure {
         MachineFailureBox(failure: banner.failure, title: banner.title) {

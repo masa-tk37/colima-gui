@@ -11,12 +11,14 @@ enum MainWindow {
 @main
 struct ColimaGUIApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+  @State private var sidebarSelection = SidebarItem.overview
 
   var body: some Scene {
     let assembly = appDelegate.assembly
 
     Window("Colima", id: MainWindow.id) {
       RootView(
+        selection: $sidebarSelection,
         controller: assembly.vmController,
         settingsModel: assembly.settingsModel,
         usageMonitor: assembly.usageMonitor,
@@ -27,13 +29,19 @@ struct ColimaGUIApp: App {
         slots: assembly.slots,
         sessions: assembly.sessions,
         machineController: assembly.machineController,
-        terminal: assembly.terminal
+        terminal: assembly.terminal,
+        agentRefresh: assembly.agentRefresh
       )
       .frame(minWidth: 960, minHeight: 520)
     }
     .defaultSize(width: 1180, height: 720)
     .windowResizability(.contentMinSize)
-    .commands { SidebarNavigationCommands() }
+    .commands {
+      let windows = appDelegate.windows
+      SidebarNavigationCommands(
+        selection: $sidebarSelection, isAvailable: { !windows.mainWindowHasSheet },
+        showMainWindow: windows.showMainWindow)
+    }
     // AppDelegate opens it unless the launch came from the login item.
     .defaultLaunchBehavior(.suppressed)
     .restorationBehavior(.disabled)
@@ -45,10 +53,6 @@ struct ColimaGUIApp: App {
     .keyboardShortcut("l", modifiers: [.command, .shift])
     .defaultLaunchBehavior(.suppressed)
     .restorationBehavior(.disabled)
-
-    Settings {
-      AppSettingsView(terminal: assembly.terminal, forceRefreshAgent: assembly.forceRefreshAgent)
-    }
 
     MenuBarExtra {
       MenuBarMenu(controller: assembly.vmController, windows: appDelegate.windows)

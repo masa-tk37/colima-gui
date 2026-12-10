@@ -1,11 +1,16 @@
 import AppKit
+import Observation
 import SwiftUI
 
+@Observable
 final class AppWindows {
-  private var observers: [any NSObjectProtocol] = []
+  /// Sidebar shortcuts switch the main window's screen, which would dismiss its sheet and drop the sheet's input.
+  private(set) var mainWindowHasSheet = false
+
+  @ObservationIgnored private var observers: [any NSObjectProtocol] = []
   /// Set once a SwiftUI view hands over `openWindow`; the delegate has no other way to open a scene.
-  private var openWindow: OpenWindowAction?
-  private var opensMainWindowWhenReady = false
+  @ObservationIgnored private var openWindow: OpenWindowAction?
+  @ObservationIgnored private var opensMainWindowWhenReady = false
 
   func start() {
     let center = NotificationCenter.default
@@ -25,6 +30,18 @@ final class AppWindows {
         let closing = notification.object as? NSWindow
         MainActor.assumeIsolated { self?.updateDockPresence(closing: closing) }
       })
+    observers += [NSWindow.willBeginSheetNotification, NSWindow.didEndSheetNotification].map {
+      name in
+      center.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
+        guard Self.isMain(notification.object as? NSWindow) else { return }
+        let begins = name == NSWindow.willBeginSheetNotification
+        MainActor.assumeIsolated { self?.mainWindowHasSheet = begins }
+      }
+    }
+  }
+
+  private static func isMain(_ window: NSWindow?) -> Bool {
+    window?.identifier?.rawValue == MainWindow.id
   }
 
   func connect(_ openWindow: OpenWindowAction) {
@@ -42,7 +59,7 @@ final class AppWindows {
     }
     NSApplication.shared.setActivationPolicy(.regular)
     // `openWindow` also fronts an open main window; only a miniaturized one needs `deminiaturize`.
-    let main = NSApplication.shared.windows.first { $0.identifier?.rawValue == MainWindow.id }
+    let main = NSApplication.shared.windows.first { Self.isMain($0) }
     if let main, main.isMiniaturized {
       main.deminiaturize(nil)
     } else {
@@ -63,7 +80,7 @@ final class AppWindows {
     }
   }
 
-  /// The MenuBarExtra content is a panel; the main, log and Settings windows are the ones that warrant a Dock icon.
+  /// The MenuBarExtra content is a panel; the main and log windows are the ones that warrant a Dock icon.
   private static func isShown(_ window: NSWindow) -> Bool {
     window.canBecomeMain && !(window is NSPanel) && (window.isVisible || window.isMiniaturized)
   }

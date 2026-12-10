@@ -24,8 +24,8 @@ struct MachineNoticeBannerView: View {
 
 struct ShellFailureBannerView: View {
   let banner: ShellFailureBanner
+  let openSettings: () -> Void
   let dismiss: () -> Void
-  @Environment(\.openSettings) private var openSettings
 
   var body: some View {
     GroupBox {

@@ -497,6 +497,16 @@
         }
       }
     },
+    "App" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリ"
+          }
+        }
+      }
+    },
     "Application" : {
       "localizations" : {
         "ja" : {
@@ -855,6 +865,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "閉じる"
+          }
+        }
+      }
+    },
+    "Colima" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colima"
           }
         }
       }
@@ -1773,6 +1793,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Docker"
+          }
+        }
+      }
+    },
+    "Docker VM" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker VM"
           }
         }
       }
@@ -2963,6 +2993,26 @@
         }
       }
     },
+    "Settings" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定"
+          }
+        }
+      }
+    },
+    "Settings…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定…"
+          }
+        }
+      }
+    },
     "Shared folders" : {
       "localizations" : {
         "ja" : {
@@ -3655,16 +3705,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VM"
-          }
-        }
-      }
-    },
-    "VM settings" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VM 設定"
           }
         }
       }

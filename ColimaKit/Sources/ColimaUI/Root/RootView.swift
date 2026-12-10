@@ -1,7 +1,8 @@
 import ColimaCore
 import SwiftUI
 
-/// The VM controller's window confirmation is presented here because `VMOverviewView` and `VMSettingsView` only raise it.
+/// The VM controller's window confirmation is presented here because `VMOverviewView`, `VMSettingsView`, and the
+/// sidebar's `SidebarVMStatusCard` only raise it.
 public struct RootView: View {
   private let controller: VMController
   private let settingsModel: VMSettingsModel
@@ -14,11 +15,15 @@ public struct RootView: View {
   private let sessions: ContainerSessionFactory
   private let machineController: MachineController
   private let terminal: TerminalModel
+  private let agentRefresh: AgentRefreshModel
 
-  @State private var selection: SidebarItem = .overview
+  /// Owned by the app so ⌘, can pick the settings page while this window is closed.
+  @Binding private var selection: SidebarItem
+  @State private var settingsTab = SettingsTab.colima
   @State private var selectedContainer: ContainerID?
 
   public init(
+    selection: Binding<SidebarItem>,
     controller: VMController,
     settingsModel: VMSettingsModel,
     usageMonitor: VMUsageMonitor,
@@ -29,8 +34,10 @@ public struct RootView: View {
     slots: ContainerOperationSlots,
     sessions: ContainerSessionFactory,
     machineController: MachineController,
-    terminal: TerminalModel
+    terminal: TerminalModel,
+    agentRefresh: AgentRefreshModel
   ) {
+    _selection = selection
     self.controller = controller
     self.settingsModel = settingsModel
     self.usageMonitor = usageMonitor
@@ -42,6 +49,7 @@ public struct RootView: View {
     self.sessions = sessions
     self.machineController = machineController
     self.terminal = terminal
+    self.agentRefresh = agentRefresh
   }
 
   public var body: some View {
@@ -59,21 +67,27 @@ public struct RootView: View {
       }
     }
     .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
-    .sidebarSelectionForCommands($selection)
   }
 
   private var sidebar: some View {
     List(selection: sidebarSelection) {
       ForEach(SidebarItem.Group.allCases, id: \.self) { group in
-        Section(group.title) {
+        Section {
           ForEach(group.items, id: \.self) { item in
             Label(item.title, systemImage: item.systemImage)
               .tag(item)
           }
+        } header: {
+          // Padding inside the scroll content: insetting the list itself also moves the hard scroll edge down.
+          Text(group.title)
+            .padding(.top, group == SidebarItem.Group.allCases.first ? 15 : 0)
         }
       }
     }
     .scrollEdgeEffectStyle(.hard, for: .top)
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      SidebarVMStatusCard(controller: controller)
+    }
     .accessibilityLabel(LocalizedStringResource("Sidebar", bundle: #bundle))
   }
 
@@ -89,7 +103,9 @@ public struct RootView: View {
     case .overview:
       VMOverviewView(controller: controller, usageMonitor: usageMonitor)
     case .settings:
-      VMSettingsView(model: settingsModel, controller: controller)
+      SettingsView(
+        tab: $settingsTab, model: settingsModel, controller: controller, terminal: terminal,
+        agentRefresh: agentRefresh)
     case .containers:
       containers
     case .images:
@@ -99,7 +115,12 @@ public struct RootView: View {
     case .networks:
       NetworkListView(store: networkStore, controller: controller)
     case .machines:
-      MachineListView(controller: machineController, terminal: terminal)
+      MachineListView(
+        controller: machineController, terminal: terminal,
+        openSettings: {
+          settingsTab = .app
+          selection = .settings
+        })
     }
   }
 

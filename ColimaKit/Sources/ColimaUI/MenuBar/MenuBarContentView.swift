@@ -13,12 +13,7 @@ public struct MenuBarContentView: View {
   }
 
   public var body: some View {
-    let presentation = MenuBarPresentation(
-      availability: controller.dockerAvailability,
-      observation: controller.observation,
-      operation: controller.activeOperation,
-      failure: controller.lastFailure,
-      dataDiskMayRemain: controller.dataDiskMayRemain)
+    let presentation = MenuBarPresentation(controller: controller)
     VStack(alignment: .leading, spacing: 0) {
       MenuBarStatusSection(presentation: presentation)
       Divider()
@@ -34,6 +29,8 @@ public struct MenuBarContentView: View {
         .padding(.horizontal, 8)
         if presentation.showsDataDiskNote {
           DataDiskNote()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
         }
         abortControl
       }
@@ -147,7 +144,7 @@ private struct MenuBarStatusSection: View {
 }
 
 extension MenuBarPresentation.Tone {
-  fileprivate var color: Color {
+  var color: Color {
     switch self {
     case .running: .green
     case .neutral: .secondary
@@ -157,7 +154,7 @@ extension MenuBarPresentation.Tone {
   }
 }
 
-private struct DataDiskNote: View {
+struct DataDiskNote: View {
   var body: some View {
     Label {
       Text("A data disk may remain. Creating the VM may reattach it.", bundle: #bundle)
@@ -168,8 +165,6 @@ private struct DataDiskNote: View {
       Image(systemName: "externaldrive")
         .foregroundStyle(.secondary)
     }
-    .padding(.horizontal, 12)
-    .padding(.vertical, 6)
   }
 }
 

@@ -47,6 +47,16 @@ struct MenuBarPresentation: Equatable {
     showsDataDiskNote = dataDiskMayRemain && availability.isAwaitingUserAction
   }
 
+  @MainActor
+  init(controller: VMController) {
+    self.init(
+      availability: controller.dockerAvailability,
+      observation: controller.observation,
+      operation: controller.activeOperation,
+      failure: controller.lastFailure,
+      dataDiskMayRemain: controller.dataDiskMayRemain)
+  }
+
   private static func primaryAction(for availability: DockerAvailability) -> PrimaryAction {
     switch availability {
     case .vmStopped: .start(title: LocalizedStringResource("Start", bundle: #bundle))

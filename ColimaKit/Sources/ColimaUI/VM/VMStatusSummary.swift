@@ -1,9 +1,24 @@
 import ColimaCore
 import SwiftUI
 
+/// Colima omits a field it cannot determine, and the decoder maps that to an empty string or 0.
+private let unknownValue = "—"
+
+extension VMInstance {
+  var cpusText: String {
+    cpus > 0 ? String(localized: "\(cpus) cores", bundle: #bundle) : unknownValue
+  }
+
+  var memoryText: String { Self.bytesText(memoryBytes) }
+  var diskText: String { Self.bytesText(diskBytes) }
+
+  /// Binary units: the settings are entered in GiB, so decimal GB would not match them.
+  private static func bytesText(_ value: Int64) -> String {
+    value > 0 ? value.formatted(.byteCount(style: .memory)) : unknownValue
+  }
+}
+
 struct VMStatusSummary: View {
-  /// Colima omits a field it cannot determine, and the decoder maps that to an empty string or 0.
-  private static let unknownValue = "—"
 
   let controller: VMController
   let refresh: @MainActor () async -> Void
@@ -21,13 +36,13 @@ struct VMStatusSummary: View {
         ) {
           SpecTile(
             LocalizedStringResource("CPU", bundle: #bundle), systemImage: "cpu",
-            value: cpus(instance))
+            value: instance.cpusText)
           SpecTile(
             LocalizedStringResource("Memory", bundle: #bundle), systemImage: "memorychip",
-            value: bytes(instance.memoryBytes))
+            value: instance.memoryText)
           SpecTile(
             LocalizedStringResource("Disk", bundle: #bundle), systemImage: "internaldrive",
-            value: bytes(instance.diskBytes))
+            value: instance.diskText)
           SpecTile(
             LocalizedStringResource("Architecture", bundle: #bundle),
             systemImage: "square.grid.3x3", value: text(instance.arch))
@@ -49,18 +64,8 @@ struct VMStatusSummary: View {
     }
   }
 
-  private func cpus(_ instance: VMInstance) -> String {
-    instance.cpus > 0
-      ? String(localized: "\(instance.cpus) cores", bundle: #bundle) : Self.unknownValue
-  }
-
-  /// Binary units: the settings are entered in GiB, so decimal GB would not match them.
-  private func bytes(_ value: Int64) -> String {
-    value > 0 ? value.formatted(.byteCount(style: .memory)) : Self.unknownValue
-  }
-
   private func text(_ value: String) -> String {
-    value.isEmpty ? Self.unknownValue : value
+    value.isEmpty ? unknownValue : value
   }
 }
 

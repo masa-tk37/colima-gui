@@ -78,12 +78,6 @@ public struct VMSettingsView: View {
       }
     }
     .formStyle(.grouped)
-    .navigationTitle(LocalizedStringResource("VM settings", bundle: #bundle))
-    // `onAppear()` rereads the state file; a created or recreated VM has a new one, so the type is also reread when a VM appears.
-    .task { await model.onAppear() }
-    .onChange(of: controller.observation.isPresent) { _, isPresent in
-      if isPresent { model.refreshInstanceVMType() }
-    }
     .onChange(of: model.input) {
       if submitResult != .saved(.restartRequired) { submitResult = nil }
     }
@@ -221,7 +215,7 @@ public struct VMSettingsView: View {
 }
 
 extension VMObservation {
-  fileprivate var isPresent: Bool {
+  var isPresent: Bool {
     if case .present = self { true } else { false }
   }
 }

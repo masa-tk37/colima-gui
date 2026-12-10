@@ -10,7 +10,8 @@
     var body: some View {
       PreviewHost({ await Self.make(scenario, keepingListAfterFailedRead, terminalScenario) }) {
         scene in
-        MachineListView(controller: scene.controller.controller, terminal: scene.terminal)
+        MachineListView(
+          controller: scene.controller.controller, terminal: scene.terminal, openSettings: {})
       }
       .frame(width: 900, height: 600)
     }

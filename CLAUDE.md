@@ -1,6 +1,7 @@
 # Project Conventions
 
 - Before building, running tests, or adding a file or an import across `ColimaKit` targets, read `.kiro/steering/tech.md` and `structure.md`: they hold the architecture, target dependency rules, and the test and build commands.
+- After editing Swift files, run `make format`: it applies `.swift-format`, and no hook formats Swift.
 - When creating or updating the Xcode project (`ColimaGUI.xcodeproj/project.xcproj`), `ColimaKit/Package.swift`, or any build setting, use the current Xcode's recommended values and template defaults. Deviate only where `.kiro/specs/colima-gui/design.md` or `.kiro/specs/linux-machines/design.md` requires it, and record each deviation here:
   - `ENABLE_APP_SANDBOX = NO`: the app runs `/opt/homebrew/bin/colima` and connects to `~/.colima/default/docker.sock`.
   - `SWIFT_VERSION = 6.0` (ColimaGUI and ColimaGUIAgent): the design relies on Swift 6 strict concurrency checking (the Xcode 27.2 templates set 5.0).
