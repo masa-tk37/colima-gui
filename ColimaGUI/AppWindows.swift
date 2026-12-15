@@ -33,9 +33,12 @@ final class AppWindows {
     observers += [NSWindow.willBeginSheetNotification, NSWindow.didEndSheetNotification].map {
       name in
       center.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
-        guard Self.isMain(notification.object as? NSWindow) else { return }
+        let window = notification.object as? NSWindow
         let begins = name == NSWindow.willBeginSheetNotification
-        MainActor.assumeIsolated { self?.mainWindowHasSheet = begins }
+        MainActor.assumeIsolated {
+          guard Self.isMain(window) else { return }
+          self?.mainWindowHasSheet = begins
+        }
       }
     }
   }

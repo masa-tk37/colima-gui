@@ -15,7 +15,7 @@ Also manages general-purpose Linux machines run directly on [Lima](https://githu
 
 ## Requirements
 
-- Apple Silicon Mac, macOS 27.2 or later
+- Apple Silicon Mac, macOS 27.3 or later
 - [Colima](https://github.com/abiosoft/colima) 0.10.3 with the `default` profile (Docker runtime)
 - [Lima](https://github.com/lima-vm/lima) 2.3.0
 
@@ -25,7 +25,7 @@ Install both with Homebrew. The app runs them from `/opt/homebrew/bin` and does 
 
 ### Prerequisites
 
-- Xcode 27.2
+- Xcode 27.3
 
 ### Build
 

@@ -6,7 +6,7 @@ let package = Package(
   name: "ColimaKit",
   defaultLocalization: "en",
   platforms: [
-    .macOS("27.2")
+    .macOS("27.3")
   ],
   products: [
     .library(name: "ColimaCore", targets: ["ColimaCore"]),
