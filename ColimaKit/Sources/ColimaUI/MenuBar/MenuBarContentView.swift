@@ -4,6 +4,8 @@ import SwiftUI
 
 public struct MenuBarContentView: View {
   @Environment(\.openWindow) private var openWindow
+  // Closes the window-style MenuBarExtra panel, which stays open after a button press otherwise.
+  @Environment(\.dismiss) private var dismiss
   private let controller: VMController
   private let openMainWindow: () -> Void
 
@@ -38,12 +40,16 @@ public struct MenuBarContentView: View {
       Divider()
       VStack(alignment: .leading, spacing: 0) {
         MenuRow(
-          LocalizedStringResource("Open main window", bundle: #bundle), systemImage: "sidebar.left",
-          action: openMainWindow)
+          LocalizedStringResource("Open main window", bundle: #bundle), systemImage: "sidebar.left"
+        ) {
+          dismiss()
+          openMainWindow()
+        }
         MenuRow(
           LocalizedStringResource("Show operation log", bundle: #bundle),
           systemImage: "text.alignleft"
         ) {
+          dismiss()
           OperationLogWindow.open(with: openWindow)
         }
         MenuRow(LocalizedStringResource("Quit", bundle: #bundle), systemImage: "power") {
