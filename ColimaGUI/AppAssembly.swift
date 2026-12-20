@@ -22,6 +22,7 @@ final class AppAssembly {
   private let engine: DockerEngineClient
   private let agent: AgentClient
   private var monitorTask: Task<Void, Never>?
+  private var usageTask: Task<Void, Never>?
   private var activationObservers: [any NSObjectProtocol] = []
 
   private static let shutdownWait: DispatchTimeInterval = .seconds(2)
@@ -76,7 +77,10 @@ final class AppAssembly {
 
     let controller = vmController
     let machines = machineController
+    let usageMonitor = usageMonitor
     monitorTask = Task { await controller.monitor() }
+    // App-lifetime, so the chart has no hole for the time no window showed it.
+    usageTask = Task { await usageMonitor.run() }
     let agent = agent
     Task { await BackgroundServices.register(agent: agent) }
 
@@ -109,6 +113,8 @@ final class AppAssembly {
   func shutdown() {
     monitorTask?.cancel()
     monitorTask = nil
+    usageTask?.cancel()
+    usageTask = nil
     for observer in activationObservers {
       NotificationCenter.default.removeObserver(observer)
     }

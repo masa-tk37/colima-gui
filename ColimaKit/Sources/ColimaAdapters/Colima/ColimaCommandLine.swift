@@ -6,6 +6,7 @@ import Foundation
 /// join the app's process coalition; the short reads below stay in the app.
 public struct ColimaCommandLine: ColimaCLI {
   private let invocation: ColimaInvocation
+  private let ssh: ColimaSSHInvocation
   private let runner: ProcessRunner
   private let vmCommands: any VMCommandLauncher
   private let usageTimeout: Duration
@@ -20,10 +21,11 @@ public struct ColimaCommandLine: ColimaCLI {
   }
 
   init(
-    invocation: ColimaInvocation, runner: ProcessRunner, vmCommands: any VMCommandLauncher,
-    usageTimeout: Duration
+    invocation: ColimaInvocation, ssh: ColimaSSHInvocation = ColimaSSHInvocation(),
+    runner: ProcessRunner, vmCommands: any VMCommandLauncher, usageTimeout: Duration
   ) {
     self.invocation = invocation
+    self.ssh = ssh
     self.runner = runner
     self.vmCommands = vmCommands
     self.usageTimeout = usageTimeout
@@ -67,11 +69,17 @@ public struct ColimaCommandLine: ColimaCLI {
     return VMCommandRun(events: events, terminate: run.terminate)
   }
 
+  /// Runs every few seconds for the app's whole life, so it uses ssh directly when Lima's config exists
+  /// (about 3 ms of CPU against 120 ms for `colima ssh`).
   public func sampleUsage() async throws(ColimaCLIError) -> ProcSnapshot {
-    let output = try await collect(
-      ["ssh", "--", "cat", "/proc/stat", "/proc/meminfo"], timeout: usageTimeout
-    )
-    .successfulStdout()
+    let command = ["cat", "/proc/stat", "/proc/meminfo"]
+    let run: CollectedRun
+    if FileManager.default.fileExists(atPath: ssh.configPath) {
+      run = await runner.runCollecting(ssh.make(command, timeout: usageTimeout))
+    } else {
+      run = try await collect(["ssh", "--"] + command, timeout: usageTimeout)
+    }
+    let output = try run.successfulStdout()
     do {
       return try ProcSnapshot.parse(String(decoding: output, as: UTF8.self))
     } catch {

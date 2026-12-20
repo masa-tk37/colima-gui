@@ -10,8 +10,8 @@ public enum VMUsageState: Sendable, Equatable {
 public final class VMUsageMonitor {
   static let pollInterval: Duration = .seconds(3)
   static let window: TimeInterval = 600
-  /// A base older than this spans time the screen was closed, so its difference would be an average over the
-  /// pause plotted at the reopening. Three periods leave room for the varying latency of `colima ssh`.
+  /// A base older than this spans a pause in sampling (a stopped VM, a host sleep), so its difference would be an
+  /// average over the pause plotted at its end. Three periods leave room for the varying latency of ssh.
   static let baseMaxAge: TimeInterval = 9
 
   public private(set) var cpu = UsageSeries(window: VMUsageMonitor.window)
@@ -80,7 +80,7 @@ public final class VMUsageMonitor {
       previous = nil
       return
     }
-    // The CLI may finish a sample after the screen left; by then a newer run may own the series.
+    // The CLI may finish a sample after `run()` was cancelled; by then a newer run may own the series.
     let snapshot: ProcSnapshot
     do {
       snapshot = try await cli.sampleUsage()
@@ -113,7 +113,7 @@ public final class VMUsageMonitor {
 
 #if DEBUG
   extension VMUsageMonitor {
-    /// `previous` is stamped as taken now so the screen's own first round continues the history instead of starting with a gap.
+    /// `previous` is stamped as taken now so the first round of `run()` continues the history instead of starting with a gap.
     package func seedForPreview(cpu: UsageSeries, memory: UsageSeries, previous: ProcSnapshot?) {
       self.cpu = cpu
       self.memory = memory

@@ -10,25 +10,27 @@
     let volumes: VolumeStoreScene
     let machines: MachineControllerScene
     let terminal: TerminalModelScene
+    let usage: VMUsageMonitor
   }
 
   #Preview("Root screen") {
     @Previewable @State var selection = SidebarItem.overview
     PreviewHost {
-      RootPreviewScene(
-        containers: await ContainerStorePreviews.make(.listed),
+      let containers = await ContainerStorePreviews.make(.listed)
+      return RootPreviewScene(
+        containers: containers,
         settings: await VMSettingsModelPreviews.make(.save),
         images: await ImageStorePreviews.make(.listed),
         volumes: await VolumeStorePreviews.make(.listed),
         machines: await MachineControllerPreviews.make(.mixed),
-        terminal: await TerminalModelPreviews.make(.available))
+        terminal: await TerminalModelPreviews.make(.available),
+        usage: VMUsageMonitor(controller: containers.controller, cli: containers.cli))
     } content: { scene in
       RootView(
         selection: $selection,
         controller: scene.containers.controller,
         settingsModel: scene.settings.settings,
-        usageMonitor: VMUsageMonitor(
-          controller: scene.containers.controller, cli: scene.containers.cli),
+        usageMonitor: scene.usage,
         containerStore: scene.containers.store,
         imageStore: scene.images.store,
         volumeStore: scene.volumes.store,
@@ -39,6 +41,7 @@
         terminal: scene.terminal.model,
         agentRefresh: AgentRefreshModel(refresh: { nil })
       )
+      .task { await scene.usage.run() }
       .frame(width: 1100, height: 720)
     }
   }

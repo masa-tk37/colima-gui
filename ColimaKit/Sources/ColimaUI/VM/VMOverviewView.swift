@@ -34,8 +34,6 @@ public struct VMOverviewView: View {
       }
     }
     .navigationTitle(LocalizedStringResource("VM", bundle: #bundle))
-    // Outside the width-dependent layout, so switching layouts never restarts sampling.
-    .task { await usageMonitor.run() }
   }
 
   private func overview(availability: DockerAvailability) -> some View {

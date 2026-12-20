@@ -11,7 +11,6 @@
   @MainActor
   enum VMUsageMonitorPreviews {
     enum Scenario: Sendable, Equatable, CaseIterable {
-      /// The screen's own `run()` goes on from there with measured samples.
       case runningWithGaps
       case runningWithoutGaps
       case runningNoSamplesYet

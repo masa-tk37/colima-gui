@@ -2,15 +2,27 @@
   import ColimaCore
   import SwiftUI
 
+  @MainActor
+  private struct OverviewScene {
+    let base: VMControllerScene
+    let monitor: VMUsageMonitor
+  }
+
   private struct OverviewPreview: View {
     let scenario: VMControllerPreviews.Scenario
 
     var body: some View {
-      PreviewHost({ await VMControllerPreviews.make(scenario) }) { scene in
+      PreviewHost {
+        let base = await VMControllerPreviews.make(scenario)
+        return OverviewScene(
+          base: base, monitor: VMUsageMonitor(controller: base.controller, cli: base.cli))
+      } content: { scene in
         VMOverviewView(
-          controller: scene.controller,
-          usageMonitor: VMUsageMonitor(controller: scene.controller, cli: scene.cli),
-          retryRecreateResult: scene.retryResult)
+          controller: scene.base.controller,
+          usageMonitor: scene.monitor,
+          retryRecreateResult: scene.base.retryResult
+        )
+        .task { await scene.monitor.run() }
       }
       .frame(width: 900, height: 640)
     }
@@ -23,6 +35,7 @@
     var body: some View {
       PreviewHost({ await VMUsageMonitorPreviews.make(scenario) }) { scene in
         VMOverviewView(controller: scene.controller, usageMonitor: scene.monitor)
+          .task { await scene.monitor.run() }
       }
       .frame(width: width, height: 720)
     }

@@ -218,6 +218,47 @@ struct ColimaCommandLineTests {
     #expect(snapshot == (try ProcSnapshot.parse(proc)))
   }
 
+  @Test func sampleUsageRunsSSHDirectlyWhenLimasConfigExists() async throws {
+    let bin = try FakeBin()
+    defer { bin.remove() }
+    let proc = try fixture("proc-sample-1.txt")
+    try bin.installSSHConfig()
+    try bin.installColima("echo 'colima must not run' >&2; exit 9")
+    let expected =
+      "-F \(bin.sshConfigPath) -o ControlMaster=no -o BatchMode=yes lima-colima"
+      + " cat /proc/stat /proc/meminfo"
+    try bin.install(
+      "ssh",
+      script: """
+        #!/bin/sh
+        if [ "$*" != "\(expected)" ]; then echo "unexpected: $*" >&2; exit 9; fi
+        if [ "$PATH" != "\(ChildEnvironment.path)" ]; then echo "PATH: $PATH" >&2; exit 8; fi
+        cat <<'PROC'
+        \(proc)
+        PROC
+        """)
+
+    let snapshot = try await bin.commandLine().sampleUsage()
+    #expect(snapshot == (try ProcSnapshot.parse(proc)))
+  }
+
+  @Test func sampleUsageOverDirectSSHMapsAFailedExitToNonZeroExit() async throws {
+    let bin = try FakeBin()
+    defer { bin.remove() }
+    try bin.installSSHConfig()
+    try bin.install("ssh", script: "#!/bin/sh\necho 'Connection refused' >&2\nexit 255\n")
+
+    let error = await #expect(throws: ColimaCLIError.self) {
+      try await bin.commandLine().sampleUsage()
+    }
+    guard case .nonZeroExit(let code, let output) = error else {
+      Issue.record("expected nonZeroExit, got \(String(describing: error))")
+      return
+    }
+    #expect(code == 255)
+    #expect(output == ["Connection refused"])
+  }
+
   @Test func sampleUsageMapsUnparsableOutputToUndecodable() async throws {
     let bin = try FakeBin()
     defer { bin.remove() }
@@ -232,10 +273,15 @@ struct ColimaCommandLineTests {
     }
   }
 
-  @Test func sampleUsageTimesOutAndTerminatesTheChild() async throws {
+  @Test(arguments: [false, true])
+  func sampleUsageTimesOutAndTerminatesTheChild(overDirectSSH: Bool) async throws {
     let bin = try FakeBin()
     defer { bin.remove() }
     try bin.installColima("exec sleep 30")
+    if overDirectSSH {
+      try bin.installSSHConfig()
+      try bin.install("ssh", script: "#!/bin/sh\nexec sleep 30\n")
+    }
 
     let clock = ContinuousClock()
     let start = clock.now

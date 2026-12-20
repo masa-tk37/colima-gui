@@ -30,6 +30,19 @@ struct FakeBin {
     ColimaInvocation(homebrewDirectory: directory.path, homeDirectory: directory.path)
   }
 
+  private var ssh: ColimaSSHInvocation {
+    ColimaSSHInvocation(homeDirectory: directory.path, sshPath: path("ssh"))
+  }
+
+  var sshConfigPath: String { ssh.configPath }
+
+  func installSSHConfig() throws {
+    let url = URL(fileURLWithPath: sshConfigPath)
+    try FileManager.default.createDirectory(
+      at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data("Host lima-colima\n".utf8).write(to: url)
+  }
+
   private var runner: ProcessRunner {
     ProcessRunner(pipeEOFGrace: .milliseconds(500), killGrace: .seconds(2))
   }
@@ -40,7 +53,8 @@ struct FakeBin {
 
   func commandLine(usageTimeout: Duration = .seconds(2)) -> ColimaCommandLine {
     ColimaCommandLine(
-      invocation: invocation, runner: runner, vmCommands: launcher, usageTimeout: usageTimeout)
+      invocation: invocation, ssh: ssh, runner: runner, vmCommands: launcher,
+      usageTimeout: usageTimeout)
   }
 
   func remove() {
