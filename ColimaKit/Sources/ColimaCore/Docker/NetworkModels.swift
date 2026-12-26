@@ -70,3 +70,9 @@ public struct NetworkDetail: Sendable, Equatable, Identifiable {
     self.containers = containers
   }
 }
+
+extension NetworkSummary: SearchableRow {
+  public var searchableText: [String] {
+    [name, driver] + ipam.flatMap { [$0.subnet, $0.gateway].compactMap(\.self) }
+  }
+}

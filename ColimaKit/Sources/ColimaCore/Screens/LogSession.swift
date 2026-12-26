@@ -23,6 +23,8 @@ public final class LogSession {
   /// Trimmed back to the limit only once a tenth over it, so a full buffer is not shifted on every chunk.
   public private(set) var lines: [LogLine] = []
   public private(set) var provisionalLines: [LogLine] = []
+  public private(set) var search = LogSearch()
+  @ObservationIgnored private(set) var discardedLineCount = 0
 
   @ObservationIgnored private let engine: any DockerEngine
   @ObservationIgnored private let container: ContainerID
@@ -92,10 +94,19 @@ public final class LogSession {
     finish(with: failure)
   }
 
+  public func search(for query: String) {
+    guard query != search.query else { return }
+    updateSearch(query: query)
+  }
+
+  private func updateSearch(query: String) {
+    search.update(query: query, lines: lines, discarded: discardedLineCount)
+  }
+
   private func ingest(_ chunk: [UInt8]) {
     if case .ended = state { return }
     let data = Data(chunk)
-    var completed: [(LogStreamKind, String)] = []
+    var completed: [(LogStreamKind, LogLineContent)] = []
     var isMalformed = false
     if isTTY {
       completed = assemble(data, stream: .combined)
@@ -132,43 +143,49 @@ public final class LogSession {
     }
   }
 
-  private func assemble(_ data: Data, stream: LogStreamKind) -> [(LogStreamKind, String)] {
-    assemblers[stream, default: LineAssembler()].append(data).map { (stream, $0) }
+  private func assemble(_ data: Data, stream: LogStreamKind) -> [(LogStreamKind, LogLineContent)] {
+    assemblers[stream, default: LineAssembler()].append(data) { (stream, LogLineContent(line: $0)) }
   }
 
-  private func confirm(_ completed: [(LogStreamKind, String)]) {
+  private func confirm(_ completed: [(LogStreamKind, LogLineContent)]) {
     guard !completed.isEmpty else { return }
-    for (stream, text) in completed {
+    for (stream, content) in completed {
       let id = provisionalIDs.removeValue(forKey: stream) ?? makeID()
-      lines.append(LogLine(id: id, stream: stream, text: text))
+      lines.append(
+        LogLine(id: id, stream: stream, timestamp: content.timestamp, text: content.text))
     }
     if lines.count > lineLimit + max(1, lineLimit / 10) {
-      lines.removeFirst(lines.count - lineLimit)
+      let excess = lines.count - lineLimit
+      discardedLineCount += excess
+      lines.removeFirst(excess)
     }
+    if search.isActive { updateSearch(query: search.query) }
   }
 
   private func refreshProvisional() {
     var shown: [LogLine] = []
     for (stream, assembler) in assemblers {
-      let pending = assembler.pending
-      guard !pending.isEmpty else {
+      let bytes = assembler.pendingBytes
+      guard !bytes.isEmpty else {
         provisionalIDs[stream] = nil
         continue
       }
       let id = provisionalIDs[stream] ?? makeID()
       provisionalIDs[stream] = id
-      shown.append(LogLine(id: id, stream: stream, text: pending))
+      let pending = LogLineContent(pending: Array(bytes))
+      shown.append(
+        LogLine(id: id, stream: stream, timestamp: pending.timestamp, text: pending.text))
     }
     shown.sort { $0.id < $1.id }
     if shown != provisionalLines { provisionalLines = shown }
   }
 
   private func flushPending() {
-    var flushed: [(LogStreamKind, String)] = []
+    var flushed: [(LogStreamKind, LogLineContent)] = []
     for stream in [LogStreamKind.stdout, .stderr, .combined] {
-      guard var assembler = assemblers[stream], let text = assembler.finish() else { continue }
+      guard var assembler = assemblers[stream], let line = assembler.finishBytes() else { continue }
       assemblers[stream] = assembler
-      flushed.append((stream, text))
+      flushed.append((stream, LogLineContent(line: line)))
     }
     confirm(flushed)
     provisionalIDs.removeAll()

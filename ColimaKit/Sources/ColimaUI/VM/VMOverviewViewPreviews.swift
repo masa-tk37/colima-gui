@@ -6,6 +6,7 @@
   private struct OverviewScene {
     let base: VMControllerScene
     let monitor: VMUsageMonitor
+    let diskUsage: DiskUsageStore
   }
 
   private struct OverviewPreview: View {
@@ -15,11 +16,12 @@
       PreviewHost {
         let base = await VMControllerPreviews.make(scenario)
         return OverviewScene(
-          base: base, monitor: VMUsageMonitor(controller: base.controller, cli: base.cli))
+          base: base, monitor: VMUsageMonitor(controller: base.controller, cli: base.cli),
+          diskUsage: await DiskUsageStorePreviews.make(.loaded, controller: base.controller))
       } content: { scene in
         VMOverviewView(
           controller: scene.base.controller,
-          usageMonitor: scene.monitor,
+          usageMonitor: scene.monitor, diskUsage: scene.diskUsage,
           retryRecreateResult: scene.base.retryResult
         )
         .task { await scene.monitor.run() }
@@ -31,11 +33,17 @@
   private struct UsagePreview: View {
     let scenario: VMUsageMonitorPreviews.Scenario
     let width: CGFloat
+    var disk = DiskUsageStorePreviews.Scenario.loaded
 
     var body: some View {
-      PreviewHost({ await VMUsageMonitorPreviews.make(scenario) }) { scene in
-        VMOverviewView(controller: scene.controller, usageMonitor: scene.monitor)
-          .task { await scene.monitor.run() }
+      PreviewHost {
+        let usage = await VMUsageMonitorPreviews.make(scenario)
+        return (usage, await DiskUsageStorePreviews.make(disk, controller: usage.controller))
+      } content: { usage, diskUsage in
+        VMOverviewView(
+          controller: usage.controller, usageMonitor: usage.monitor, diskUsage: diskUsage
+        )
+        .task { await usage.monitor.run() }
       }
       .frame(width: width, height: 720)
     }
@@ -43,6 +51,18 @@
 
   #Preview("Running with charts") {
     UsagePreview(scenario: .runningWithGaps, width: 900)
+  }
+
+  #Preview("Disk usage unavailable") {
+    UsagePreview(scenario: .runningWithoutGaps, width: 900, disk: .failed)
+  }
+
+  #Preview("Build cache delete confirmation") {
+    UsagePreview(scenario: .runningWithoutGaps, width: 900, disk: .pendingPrune)
+  }
+
+  #Preview("Build cache deleted") {
+    UsagePreview(scenario: .runningWithoutGaps, width: 900, disk: .pruned)
   }
 
   #Preview("Running, no samples yet") {

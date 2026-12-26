@@ -6,6 +6,9 @@ public struct ImageListView: View {
   private let controller: VMController
   @State private var sortOrder = [KeyPathComparator(\ImageRow.created, order: .reverse)]
   @State private var selection: ImageRow.ID?
+  @State private var searchText = ""
+  @State private var pruneRequestResult: PruneRequestResult?
+  @State private var pruneRejection: String?
 
   public init(store: ImageStore, controller: VMController) {
     self.store = store
@@ -19,11 +22,39 @@ public struct ImageListView: View {
         request: store.pendingConfirmation,
         confirm: { store.confirm(id: $0) },
         dismiss: { store.dismissConfirmation() })
+      if let pruneRejection {
+        RejectionNotice(reason: pruneRejection) { self.pruneRejection = nil }
+      }
       content
     }
+    .sheet(item: pendingPrune) { plan in
+      ImagePruneSheet(
+        plan: plan,
+        approve: {
+          if case .rejectedBusy(let reason) = store.confirmPrune(id: plan.id, includingOthers: $0) {
+            pruneRejection = reason
+          }
+        },
+        cancel: { store.dismissPrune() })
+    }
     .navigationTitle(LocalizedStringResource("Images", bundle: #bundle))
+    .listSearch($searchText, prompt: LocalizedStringResource("Search images", bundle: #bundle))
     .toolbar { toolbarContent }
     .task(id: controller.dockerAvailability) { await store.refresh() }
+    .onChange(of: controller.dockerAvailability) { pruneRequestResult = nil }
+  }
+
+  private var pendingPrune: Binding<ImagePrunePlan?> {
+    Binding(get: { store.pendingPrune }, set: { if $0 == nil { store.dismissPrune() } })
+  }
+
+  /// `.nothingToPrune` also covers VM not ready, a running prune and unreadable candidates.
+  private func requestPrune() async {
+    pruneRejection = nil
+    pruneRequestResult = nil
+    let result = await store.requestPrune()
+    guard store.pruneRequestError == nil, controller.isDockerReady, !store.isPruning else { return }
+    pruneRequestResult = result
   }
 
   @ToolbarContentBuilder
@@ -35,9 +66,17 @@ public struct ImageListView: View {
       Button(LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash") {
         if let row = selectedRow { store.requestDelete(row) }
       }
-      .disabled(selectedRow.map { store.removing.contains($0.reference) } ?? true)
+      .disabled(
+        (selectedRow.map { store.removing.contains($0.reference) } ?? true) || store.isPruning
+      )
       .help(LocalizedStringResource("Delete the selected image", bundle: #bundle))
+      Button(LocalizedStringResource("Delete unused", bundle: #bundle), systemImage: "xmark.bin") {
+        Task { await requestPrune() }
+      }
+      .disabled(store.isPruning || !controller.isDockerReady)
+      .help(LocalizedStringResource("Delete images that no container uses", bundle: #bundle))
       Button(LocalizedStringResource("Refresh", bundle: #bundle), systemImage: "arrow.clockwise") {
+        pruneRequestResult = nil
         Task { await store.refresh() }
       }
       .keyboardShortcut("r", modifiers: .command)
@@ -48,8 +87,10 @@ public struct ImageListView: View {
 
   private var selectedRow: ImageRow? {
     guard let selection else { return nil }
-    return store.images.value?.first { $0.id == selection }
+    return store.images.value?.matching(query).first { $0.id == selection }
   }
+
+  private var query: SearchQuery { SearchQuery(searchText) }
 
   private var content: some View {
     ResourceListGate(
@@ -60,12 +101,17 @@ public struct ImageListView: View {
     ) {
       await store.refresh()
     } content: { rows in
-      if rows.isEmpty {
-        ContentUnavailableView(
-          LocalizedStringResource("No images", bundle: #bundle), systemImage: "square.stack.3d.up",
-          description: Text("Images you pull appear here.", bundle: #bundle))
-      } else {
-        table(rows)
+      VStack(spacing: 0) {
+        ImagePruneStatus(store: store, pruneRequestResult: pruneRequestResult)
+        SearchedRows(rows: rows, searchText: searchText) {
+          table($0)
+        } empty: {
+          ContentUnavailableView(
+            LocalizedStringResource("No images", bundle: #bundle),
+            systemImage: "square.stack.3d.up",
+            description: Text("Images you pull appear here.", bundle: #bundle)
+          )
+        }
         RemovalFailurePanel(
           failures: rows.compactMap { row in
             store.removalFailures[row.reference].map { (name: row.reference.value, message: $0) }

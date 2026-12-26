@@ -327,6 +327,56 @@ struct LogSessionTests {
     await task.value
   }
 
+  // MARK: Timestamps
+
+  @Test func engineTimestampsAreKeptApartFromTheText() async {
+    let harness = Harness {
+      $0.logChunks[web] = [
+        stdout("2024-11-01T10:00:00.000000000Z one\n"),
+        stderr("2024-11-01T10:00:01.500000000Z two\n"),
+      ]
+    }
+    await harness.session.run()
+    #expect(texts(harness.session.lines) == ["one", "two"])
+    #expect(
+      harness.session.lines.map { $0.timestamp?.timeIntervalSince1970 } == [
+        1_730_455_200, 1_730_455_201.5,
+      ])
+  }
+
+  @Test func aTimestampSplitAcrossChunksIsNeverShownAsText() async {
+    let gate = ArrivalGate()
+    let harness = Harness(tty: true) {
+      $0.logChunks[web] = [bytes("2024-11-01T10:0"), bytes("0:00.000000000Z hello")]
+      $0.logStreamStaysOpen = true
+      $0.afterLogChunk = { index in if index == 0 { await gate.pass() } }
+    }
+    let task = harness.start()
+    await gate.waitForArrivals(1)
+    #expect(texts(harness.session.provisionalLines).allSatisfy { $0.isEmpty })
+    gate.open()
+    await harness.wait { harness.session.provisionalLines.first?.text == "hello" }
+    task.cancel()
+    await task.value
+  }
+
+  @Test func theNumberOfDroppedLinesIsCounted() async {
+    let harness = Harness(lineLimit: 3) { $0.logChunks[web] = [stdout("1\n2\n3\n4\n5\n")] }
+    await harness.session.run()
+    #expect(harness.session.discardedLineCount == 2)
+  }
+
+  @Test func aSearchFollowsTheLinesThatArriveAndForgetsTheDroppedOnes() async {
+    let harness = Harness(lineLimit: 3) {
+      $0.logChunks[web] = [stdout("hit 1\nmiss\n"), stdout("hit 2\nmiss\nhit 3\n")]
+    }
+    harness.session.search(for: "hit")
+    await harness.session.run()
+    #expect(texts(harness.session.search.matches) == ["hit 2", "hit 3"])
+    harness.session.search(for: "")
+    #expect(harness.session.search.matches.isEmpty)
+  }
+
   // MARK: Streams
 
   @Test func nonTTYFramesAreSplitIntoStdoutAndStderrLinesAcrossChunkBoundaries() async {

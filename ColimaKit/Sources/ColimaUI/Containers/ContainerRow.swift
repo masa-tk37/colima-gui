@@ -4,6 +4,7 @@ import SwiftUI
 struct ContainerListActions {
   let perform: @MainActor (ContainerAction, ContainerID) -> Void
   let delete: @MainActor (ContainerID) -> Void
+  let openShell: @MainActor (ContainerSummary) -> Void
   let performProject: @MainActor (ContainerAction, String) -> Void
 }
 
@@ -37,15 +38,22 @@ struct ContainerRow: View {
           .frame(width: 84, alignment: .leading)
         // Ports sit under the name instead of in their own column, so the row's controls keep their full size in the list's limited width.
         VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: container.name)
-            .fontWeight(.medium)
+          HStack(spacing: 6) {
+            Text(verbatim: container.name)
+              .fontWeight(.medium)
+            if let health = container.health { ContainerHealthBadge(health: health) }
+          }
           Text(verbatim: container.image)
             .font(.caption)
             .foregroundStyle(.secondary)
-          Text(verbatim: container.ports.displayText)
-            .font(.caption.monospacedDigit())
-            .foregroundStyle(.tertiary)
-            .help(LocalizedStringResource("Published ports", bundle: #bundle))
+          HStack(spacing: 8) {
+            if let status = container.status {
+              ContainerStatusText(status: status)
+                .layoutPriority(1)
+            }
+            ContainerPortLinks(ports: container.ports)
+          }
+          .font(.caption)
         }
         .lineLimit(1)
         .truncationMode(.middle)
@@ -78,23 +86,9 @@ struct ContainerRow: View {
     .padding(.vertical, 2)
     .accessibilityElement(children: .contain)
     .contextMenu {
-      Button(LocalizedStringResource("Start", bundle: #bundle), systemImage: "play.fill") {
-        actions.perform(.start, container.id)
-      }
-      .disabled(!canStart)
-      Button(LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill") {
-        actions.perform(.stop, container.id)
-      }
-      .disabled(!canStop)
-      Button(LocalizedStringResource("Restart", bundle: #bundle), systemImage: "arrow.clockwise") {
-        actions.perform(.restart, container.id)
-      }
-      .disabled(!canStop)
-      Divider()
-      Button(
-        LocalizedStringResource("Delete", bundle: #bundle), systemImage: "trash", role: .destructive
-      ) { actions.delete(container.id) }
-      .disabled(isOperating)
+      ContainerRowMenu(
+        container: container, canStart: canStart, canStop: canStop, canDelete: !isOperating,
+        actions: actions)
     }
   }
 
@@ -187,19 +181,10 @@ extension ContainerOperation {
   }
 }
 
-extension [ContainerPort] {
-  /// One entry per distinct mapping: the engine lists an IPv4 and an IPv6 publication of one port twice.
-  var displayText: String {
-    var seen = Set<String>()
-    let entries = map(\.displayText).filter { seen.insert($0).inserted }
-    return entries.isEmpty ? "—" : entries.joined(separator: ", ")
-  }
-}
-
 extension ContainerPort {
   var displayText: String {
     guard let publicPort else { return "\(privatePort)/\(protocolName)" }
-    let host = ip.flatMap { $0 == "0.0.0.0" || $0 == "::" ? nil : "\($0):" } ?? ""
+    let host = boundAddress.map { "\($0):" } ?? ""
     return "\(host)\(publicPort)→\(privatePort)/\(protocolName)"
   }
 }

@@ -10,7 +10,7 @@ struct MachineBannersPresentation: Equatable {
   @MainActor
   init(controller: MachineController, terminal: TerminalModel) {
     notice = controller.notice.map(MachineNoticeBanner.init)
-    shellFailure = terminal.lastLaunchFailure.map(ShellFailureBanner.init)
+    shellFailure = terminal.machineShellFailure.map(ShellFailureBanner.init)
     guard controller.failures.values.contains(where: { $0.kind == .create }) else {
       createFailure = nil
       return
@@ -61,8 +61,12 @@ struct ShellFailureBanner: Equatable {
 
   init(_ failure: ShellLaunchFailure) {
     id = failure.id
-    title = String(
-      localized: "Couldn't open a shell in “\(failure.machine.rawValue)”", bundle: #bundle)
+    let name =
+      switch failure.target {
+      case .machine(let machine): machine.rawValue
+      case .container(let name): name
+      }
+    title = String(localized: "Couldn't open a shell in “\(name)”", bundle: #bundle)
     switch failure.error {
     case .applicationNotFound:
       message = String(

@@ -33,6 +33,8 @@
       var images: Result<[ImageSummary], DockerError> = .success([])
       var imageRemovals: [ImageReference: PreviewBehavior] = [:]
 
+      var diskUsage: Result<DiskUsage, DockerError> = .success(PreviewSampleData.diskUsage)
+
       var volumes: Result<[VolumeSummary], DockerError> = .success([])
       var unusedVolumes: Result<[VolumeSummary], DockerError> = .success([])
       var volumeSizes: Result<[String: VolumeSize], DockerError> = .success([:])
@@ -112,7 +114,8 @@
         return .success(
           ContainerDetail(
             id: id, hasTTY: config.ttyContainers.contains(id),
-            isRunning: listed.state.isRunning, networkNames: listed.networkNames
+            isRunning: listed.state.isRunning, networkNames: listed.networkNames,
+            configuration: PreviewSampleData.configuration
           ))
       }
     }
@@ -162,13 +165,35 @@
       try await carryOut { $0.imageRemovals[reference] }
     }
 
+    func danglingImageIDs() async throws(DockerError) -> Set<String> {
+      try read { config in
+        config.images.map { images in
+          Set(images.filter { $0.rows.allSatisfy { $0.tag == ImageRow.noneLabel } }.map(\.id))
+        }
+      }
+    }
+
+    // MARK: Disk usage
+
+    func diskUsage() async throws(DockerError) -> DiskUsage {
+      try read { $0.diskUsage }
+    }
+
+    func imageDiskUsage() async throws(DockerError) -> DiskUsage.Category {
+      try read { $0.diskUsage.map(\.images) }
+    }
+
+    func pruneBuildCache() async throws(DockerError) -> Int64 {
+      try read { $0.diskUsage.map(\.buildCache.reclaimableBytes) }
+    }
+
     // MARK: Volumes
 
     func listVolumes(danglingOnly: Bool) async throws(DockerError) -> [VolumeSummary] {
       try read { danglingOnly ? $0.unusedVolumes : $0.volumes }
     }
 
-    func volumeSizes() async throws(DockerError) -> [String: VolumeSize] {
+    func volumeSizes(quickly: Bool) async throws(DockerError) -> [String: VolumeSize] {
       try read { $0.volumeSizes }
     }
 

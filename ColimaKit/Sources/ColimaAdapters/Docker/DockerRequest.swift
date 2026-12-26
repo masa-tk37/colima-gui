@@ -48,4 +48,8 @@ enum DockerDeadline: Sendable {
   case read
   /// Start, stop, restart, remove, and other changes that the engine may take long to finish.
   case mutate
+  /// Disk usage: the engine walks every volume and container layer before it answers.
+  case measure
+  /// One call that deletes everything it covers, so it can take minutes.
+  case prune
 }

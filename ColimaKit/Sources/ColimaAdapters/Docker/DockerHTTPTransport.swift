@@ -16,6 +16,8 @@ final class DockerHTTPTransport: Sendable {
     var mutate: Duration
     /// Bounds only the wait for the response head of a log stream; its body is unbounded.
     var logHead: Duration
+    var measure: Duration = .seconds(60)
+    var prune: Duration = .seconds(1800)
 
     static let standard = Timeouts(read: .seconds(10), mutate: .seconds(60), logHead: .seconds(10))
   }
@@ -73,7 +75,13 @@ final class DockerHTTPTransport: Sendable {
   func send(_ request: DockerRequest, deadline: DockerDeadline) async throws(DockerError)
     -> DockerResponse
   {
-    let limit = deadline == .read ? timeouts.read : timeouts.mutate
+    let limit =
+      switch deadline {
+      case .read: timeouts.read
+      case .mutate: timeouts.mutate
+      case .measure: timeouts.measure
+      case .prune: timeouts.prune
+      }
     do {
       try Task.checkCancellation()
       let response = try await withDeadline(limit) {

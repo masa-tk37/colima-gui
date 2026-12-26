@@ -174,7 +174,7 @@ package struct ColimaServiceStart: Sendable {
     let domain = "gui/\(uid)"
     let target = "\(domain)/\(label)"
     let startup = Mutex<Startup>(.idle)
-    return serviceRun(terminate: {
+    let terminate: @Sendable () async -> Bool = {
       let process = startup.withLock { state -> ProcessIdentity? in
         guard case .watching(let process) = state else { return nil }
         state = .stopping
@@ -191,7 +191,8 @@ package struct ColimaServiceStart: Sendable {
         if case .stopping = state { state = .watching(process) }
       }
       return false
-    }) { events in
+    }
+    return serviceRun(terminate: terminate) { events in
       defer { startup.withLock { $0 = .idle } }
       var logs = service.logPaths.map { ColimaServiceLog(path: $0) }
       defer {

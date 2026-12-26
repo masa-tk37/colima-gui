@@ -22,7 +22,9 @@
       running: Bool,
       project: String? = nil,
       ports: [ContainerPort] = [],
-      networks: [String]
+      networks: [String],
+      status: String? = nil,
+      health: ContainerHealth? = nil
     ) -> ContainerSummary {
       ContainerSummary(
         id: containerID(name), name: name, image: image,
@@ -30,7 +32,10 @@
         ports: ports,
         labels: project.map { [ComposeGrouping.projectLabel: $0] } ?? [:],
         networkNames: networks,
-        imageID: imageIDs[image] ?? ""
+        imageID: imageIDs[image] ?? "",
+        status: ContainerStatus(
+          engineText: status ?? (running ? "Up 11 hours" : "Exited (0) 2 days ago")),
+        health: health
       )
     }
 
@@ -42,10 +47,12 @@
 
     static let webshopWeb = container(
       "webshop-web-1", image: "nginx:1.27", running: true, project: "webshop",
-      ports: [tcp(80, published: 8080)], networks: ["webshop_default"])
+      ports: [tcp(80, published: 8080), tcp(443, published: 8443), tcp(9090, published: 9090)],
+      networks: ["webshop_default"], health: .healthy)
     static let webshopAPI = container(
       "webshop-api-1", image: "webshop/api:2.4.1", running: true, project: "webshop",
-      ports: [tcp(3000, published: 3000)], networks: ["webshop_default"])
+      ports: [tcp(3000, published: 3000)], networks: ["webshop_default"], status: "Up 2 minutes",
+      health: .unhealthy)
     static let webshopCache = container(
       "webshop-cache-1", image: "redis:7", running: true, project: "webshop",
       ports: [tcp(6379, published: nil)], networks: ["webshop_default"])
@@ -57,7 +64,7 @@
       ports: [tcp(5432, published: nil)], networks: ["analytics_default"])
     static let legacyBatch = container(
       "legacy-batch-1", image: "legacy/batch:1.0", running: false, project: "legacy",
-      networks: ["legacy_default"])
+      networks: ["legacy_default"], status: "Exited (137) 3 hours ago")
     static let legacyCron = container(
       "legacy-cron-1", image: "legacy/cron:1.0", running: false, project: "legacy",
       networks: ["legacy_default"])
@@ -72,6 +79,23 @@
       scratchPostgres, adminer,
     ]
     static let unlabeledContainers: [ContainerSummary] = [scratchPostgres, adminer]
+
+    static let configuration = ContainerConfiguration(
+      command: ["/docker-entrypoint.sh", "nginx", "-g", "daemon off;"],
+      workingDirectory: "/usr/share/nginx/html",
+      restartPolicy: ContainerRestartPolicy(name: "on-failure", maximumRetryCount: 3),
+      mounts: [
+        ContainerMount(
+          kind: "bind", source: "/Users/you/webshop/nginx.conf",
+          destination: "/etc/nginx/nginx.conf", isWritable: false),
+        ContainerMount(
+          kind: "volume", source: "webshop_assets", destination: "/usr/share/nginx/html",
+          isWritable: true),
+      ],
+      environment: [
+        EnvironmentVariable(name: "NGINX_VERSION", value: "1.27.2"),
+        EnvironmentVariable(name: "API_TOKEN", value: "preview-only"),
+      ])
 
     // MARK: Logs
 
@@ -96,10 +120,10 @@
       tty: Bool,
       unterminated: (stream: LogStreamKind, text: String)? = nil
     ) -> [[UInt8]] {
-      var result = entries.map { entry in
-        tty
-          ? Array((entry.text + "\n").utf8)
-          : PreviewDockerEngine.frame(entry.stream, entry.text + "\n")
+      var result = entries.enumerated().map { index, entry in
+        let second = String(format: "%02d", index % 60)
+        let line = "2024-11-01T10:12:\(second).250000000Z \(entry.text)\n"
+        return tty ? Array(line.utf8) : PreviewDockerEngine.frame(entry.stream, line)
       }
       if let unterminated {
         result.append(
@@ -127,6 +151,12 @@
         id: "sha256:aa04", repoTags: [], size: 71_000_000,
         created: created.addingTimeInterval(-86_400 * 90)),
     ]
+
+    static let diskUsage = DiskUsage(
+      images: DiskUsage.Category(totalBytes: 988_000_000, reclaimableBytes: 359_000_000),
+      containers: DiskUsage.Category(totalBytes: 41_000_000, reclaimableBytes: 0),
+      volumes: DiskUsage.Category(totalBytes: 1_880_000_000, reclaimableBytes: 80_000_000),
+      buildCache: DiskUsage.Category(totalBytes: 2_640_000_000, reclaimableBytes: 2_020_000_000))
 
     // MARK: Volumes
 

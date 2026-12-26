@@ -6,10 +6,10 @@ Also manages general-purpose Linux machines run directly on [Lima](https://githu
 ## Features
 
 - VM lifecycle: start, stop, restart, create, and recreate the `default` profile
-- Edit VM CPU / memory / disk and chart CPU and memory usage
-- Containers and Compose projects: list, start, stop, restart, delete, inspect, logs, and stats
-- Images, volumes, and networks: list, remove, and prune
-- Window and menu bar UI; the app stays resident after the window closes
+- Edit VM CPU / memory / disk, chart CPU and memory usage, and show Docker disk usage
+- Containers and Compose projects: list, search, start, stop, restart, delete, inspect, logs (search, timestamps, save), and stats; open a shell in the terminal app
+- Images, volumes, and networks: list, search, remove, and prune; prune the build cache
+- Window and menu bar UI, with running containers and Linux machines in the menu; the app stays resident after the window closes
 - VM commands run in a background launch agent, so an in-flight operation survives app quit
 - Linux machines: create from a distribution template, start, stop, delete, edit resources and file shares, and open a shell in Terminal.app, Ghostty, or another terminal app
 

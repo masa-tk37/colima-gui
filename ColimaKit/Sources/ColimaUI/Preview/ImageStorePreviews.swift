@@ -19,6 +19,8 @@
       case removing
       case removalFailed
       case listFailed
+      case pendingPrune
+      case pruned
     }
 
     static var nginxRow: ImageRow {
@@ -39,7 +41,10 @@
                 "conflict: unable to remove repository reference \"nginx:1.27\" (must force) - container 4f2b is using its referenced image aa01"
             ))
         case .listFailed: config.images = .failure(.timedOut)
-        case .listed, .notLoaded, .pendingDelete: break
+        case .pruned:
+          config.imageRemovals[.imageID("sha256:aa04")] = .fail(
+            .api(status: 409, message: "conflict: image has dependent child images"))
+        case .listed, .notLoaded, .pendingDelete, .pendingPrune: break
         }
       }
       let store = ImageStore(engine: backend.engine, controller: backend.controller)
@@ -57,6 +62,14 @@
         requestAndConfirm(store)
         await PreviewSettle.until("removal failure recorded") {
           store.removalFailures[target] != nil
+        }
+      case .pendingPrune:
+        await store.requestPrune()
+      case .pruned:
+        await store.requestPrune()
+        if let id = store.pendingPrune?.id { store.confirmPrune(id: id, includingOthers: true) }
+        await PreviewSettle.until("image prune finished") {
+          store.lastPruneReport != nil && !store.isPruning
         }
       default:
         break

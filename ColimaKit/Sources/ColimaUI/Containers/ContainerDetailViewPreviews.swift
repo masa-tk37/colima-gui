@@ -12,7 +12,8 @@
         NavigationStack {
           ContainerDetailView(
             containerID: containerID, store: scene.store, networks: scene.networks,
-            sessions: scene.sessions, slots: scene.slots, initialSection: section)
+            sessions: scene.sessions, slots: scene.slots,
+            initialSection: section)
         }
       }
       .frame(width: 560, height: 640)
@@ -38,7 +39,8 @@
           ContainerDetailView(
             containerID: PreviewSampleData.webshopWeb.id, store: scene.store,
             networks: scene.networks,
-            sessions: scene.sessions, slots: scene.slots, initialSection: .logs)
+            sessions: scene.sessions, slots: scene.slots,
+            initialSection: .logs)
         }
       }
       .frame(width: 560, height: 640)

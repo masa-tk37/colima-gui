@@ -6,6 +6,7 @@ public struct MachineListView: View {
   private let terminal: TerminalModel
   private let openSettings: () -> Void
   @State private var selection: MachineKey?
+  @State private var searchText = ""
   @State private var showsCreate = false
   @State private var editing: EditTarget?
 
@@ -52,6 +53,7 @@ public struct MachineListView: View {
       content(presentation)
     }
     .navigationTitle(LocalizedStringResource("Machines", bundle: #bundle))
+    .listSearch($searchText, prompt: LocalizedStringResource("Search machines", bundle: #bundle))
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button(LocalizedStringResource("Create machine", bundle: #bundle), systemImage: "plus") {
@@ -91,7 +93,11 @@ public struct MachineListView: View {
       Spacer()
     case .table:
       VSplitView {
-        table(presentation.rows)
+        SearchedRows(rows: presentation.rows, searchText: searchText) {
+          table($0)
+        } empty: {
+          EmptyView()
+        }
         detail(presentation)
       }
     }
@@ -206,13 +212,16 @@ struct MachineStateBadge: View {
     } icon: {
       Image(systemName: state.symbol)
         .font(.system(size: 8))
-        .foregroundStyle(tint)
+        .foregroundStyle(state.dotColor)
     }
     .accessibilityLabel(LocalizedStringResource("Status: \(state.label)", bundle: #bundle))
   }
 
-  private var tint: Color {
-    switch state.tone {
+}
+
+extension MachineStatePresentation {
+  var dotColor: Color {
+    switch tone {
     case .running: .green
     case .stopped: .secondary
     case .transitional: .orange

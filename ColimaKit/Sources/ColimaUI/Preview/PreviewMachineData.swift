@@ -114,11 +114,11 @@
     static let createCancelledNotice = MachineNotice.createCancelled(creating)
 
     static let shellApplicationNotFound = ShellLaunchFailure(
-      machine: running, error: .applicationNotFound)
+      target: .machine(running), error: .applicationNotFound)
     static let shellAutomationDenied = ShellLaunchFailure(
-      machine: running, error: .automationDenied)
+      target: .machine(running), error: .automationDenied)
     static let shellFailed = ShellLaunchFailure(
-      machine: running,
+      target: .machine(running),
       error: .failed(
         detail:
           "LSOpenURLsWithRole() failed for the application /Applications/Ghostty.app with error -10810."

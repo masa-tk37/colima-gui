@@ -24,6 +24,7 @@ struct ColimaGUIApp: App {
         usageMonitor: assembly.usageMonitor,
         containerStore: assembly.containerStore,
         imageStore: assembly.imageStore,
+        diskUsage: assembly.diskUsage,
         volumeStore: assembly.volumeStore,
         networkStore: assembly.networkStore,
         slots: assembly.slots,
@@ -55,7 +56,7 @@ struct ColimaGUIApp: App {
     .restorationBehavior(.disabled)
 
     MenuBarExtra {
-      MenuBarMenu(controller: assembly.vmController, windows: appDelegate.windows)
+      MenuBarMenu(assembly: assembly, windows: appDelegate.windows)
     } label: {
       MenuBarLabel(controller: assembly.vmController, windows: appDelegate.windows)
     }
@@ -83,7 +84,7 @@ private struct MenuBarLabel: View {
 
 private struct MenuBarMenu: View {
   @State private var helperNeedsApproval = false
-  let controller: VMController
+  let assembly: AppAssembly
   let windows: AppWindows
 
   var body: some View {
@@ -92,7 +93,10 @@ private struct MenuBarMenu: View {
         BackgroundHelperNotice()
         Divider()
       }
-      MenuBarContentView(controller: controller) { windows.showMainWindow() }
+      MenuBarContentView(
+        controller: assembly.vmController, containers: assembly.containerStore,
+        slots: assembly.slots, machines: assembly.machineController, terminal: assembly.terminal
+      ) { windows.showMainWindow() }
     }
     .onAppear { helperNeedsApproval = AgentRegistration.current == .requiresApproval }
   }
@@ -110,6 +114,6 @@ private struct BackgroundHelperNotice: View {
       Button("Open Login Items Settings") { SMAppService.openSystemSettingsLoginItems() }
     }
     .padding(12)
-    .frame(width: 300, alignment: .leading)
+    .frame(width: 320, alignment: .leading)
   }
 }

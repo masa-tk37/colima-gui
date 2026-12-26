@@ -15,6 +15,7 @@ extension DockerEngineClient {
       query: [
         URLQueryItem(name: "stdout", value: "1"),
         URLQueryItem(name: "stderr", value: "1"),
+        URLQueryItem(name: "timestamps", value: "1"),
         URLQueryItem(name: "tail", value: String(tail)),
         URLQueryItem(name: "follow", value: follow ? "1" : "0"),
       ]

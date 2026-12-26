@@ -17,7 +17,8 @@ struct MachineRowActions: View {
 
   var body: some View {
     HStack(spacing: 6) {
-      toggle
+      MachineToggleButton(
+        toggle: state.toggle, start: { handlers.start(name) }, stop: { handlers.stop(name) })
       CircleActionButton(
         title: LocalizedStringResource("Open shell", bundle: #bundle), systemImage: "terminal",
         isEnabled: state.shellEnabled
@@ -41,20 +42,23 @@ struct MachineRowActions: View {
     }
     .fixedSize()
   }
+}
 
-  @ViewBuilder
-  private var toggle: some View {
-    switch state.toggle {
+struct MachineToggleButton: View {
+  let toggle: MachineRowActionState.Toggle
+  let start: () -> Void
+  let stop: () -> Void
+
+  var body: some View {
+    switch toggle {
     case .start(let enabled):
       CircleActionButton(
         title: LocalizedStringResource("Start", bundle: #bundle), systemImage: "play.fill",
-        isEnabled: enabled
-      ) { handlers.start(name) }
+        isEnabled: enabled, action: start)
     case .stop(let enabled):
       CircleActionButton(
         title: LocalizedStringResource("Stop", bundle: #bundle), systemImage: "stop.fill",
-        isEnabled: enabled
-      ) { handlers.stop(name) }
+        isEnabled: enabled, action: stop)
     }
   }
 }

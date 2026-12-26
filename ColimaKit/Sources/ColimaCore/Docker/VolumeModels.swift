@@ -48,3 +48,7 @@ public struct VolumeRow: Sendable, Equatable, Identifiable {
     self.isInUse = isInUse
   }
 }
+
+extension VolumeRow: SearchableRow {
+  public var searchableText: [String] { [volume.name, volume.driver] }
+}

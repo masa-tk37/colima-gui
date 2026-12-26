@@ -4,6 +4,10 @@ import Observation
 @MainActor @Observable
 public final class VolumeStore {
   public var volumes: ResourceSnapshot<[VolumeRow]> { listing.snapshot }
+  public var sizes: [String: VolumeSize] {
+    let snapshot = sizing.snapshot
+    return snapshot.error == nil ? snapshot.value ?? [:] : [:]
+  }
   public private(set) var removalFailures: [String: String] = [:]
   public private(set) var removing: Set<String> = []
   public private(set) var isPruning = false
@@ -14,6 +18,7 @@ public final class VolumeStore {
   @ObservationIgnored private let engine: any DockerEngine
   @ObservationIgnored private let controller: VMController
   @ObservationIgnored private let listing: ListRefresher<[VolumeRow]>
+  @ObservationIgnored private let sizing: ListRefresher<[String: VolumeSize]>
   @ObservationIgnored private let operations = OperationTracker()
   @ObservationIgnored private var pruneSizes: (requestID: UUID, sizes: [String: VolumeSize])?
 
@@ -21,6 +26,7 @@ public final class VolumeStore {
     self.engine = engine
     self.controller = controller
     listing = ListRefresher()
+    sizing = ListRefresher()
   }
 
   // MARK: List
@@ -32,6 +38,15 @@ public final class VolumeStore {
       let all = try await engine.listVolumes(danglingOnly: false)
       let unused = Set(try await engine.listVolumes(danglingOnly: true).map(\.name))
       return all.map { VolumeRow(volume: $0, isInUse: !unused.contains($0.name)) }
+    }
+    await refreshSizes()
+  }
+
+  /// Separate from the list so a failure here never hides the volumes.
+  private func refreshSizes() async {
+    let engine = engine
+    await sizing.refresh { () async throws(DockerError) -> [String: VolumeSize] in
+      try await engine.volumeSizes(quickly: false)
     }
   }
 
@@ -73,7 +88,7 @@ public final class VolumeStore {
     // The estimate is a courtesy: without it the prune stays possible and every candidate counts as unknown.
     let sizes: [String: VolumeSize]
     do throws(DockerError) {
-      sizes = try await engine.volumeSizes()
+      sizes = try await engine.volumeSizes(quickly: true)
     } catch {
       if error == .cancelled { return .nothingToPrune }
       ColimaLog.docker.info("volume sizes unavailable for the prune estimate")

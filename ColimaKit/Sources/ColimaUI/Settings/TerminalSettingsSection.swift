@@ -144,7 +144,9 @@ struct TerminalSettingsSection: View {
     let scenario: TerminalSettingsPreviewScenario
 
     var body: some View {
-      PreviewHost({ await scenario.make() }) { model, presentation in
+      PreviewHost {
+        await scenario.make()
+      } content: { model, presentation in
         Form {
           TerminalSettingsSection(model: model, presentation: presentation)
         }

@@ -137,6 +137,21 @@ struct MachineControllerRequestTests {
 
   // MARK: Start with a warning
 
+  @Test func aWarningRaisedInTheMenuBarIsApprovedThere() async throws {
+    let harness = await Harness(
+      listing(
+        instance("a", .running), instance("b", .running), instance("target", .stopped)),
+      vm: [.success(.present(vmInstance(running: true, memoryGiB: 8)))])
+
+    let outcome = harness.controller.requestStart(machineName("target"), from: .menuBar)
+
+    #expect(outcome == .confirmationRequested)
+    let request = try #require(harness.controller.pendingConfirmation)
+    #expect(request.isShown(on: .menuBar))
+    #expect(!request.isShown(on: .window))
+    #expect(harness.controller.confirm(id: request.id) == .started)
+  }
+
   @Test func aWarningHoldsAStandardConfirmationShowingTheThreeFiguresAndRunsNothing() async {
     let harness = await Harness(
       listing(

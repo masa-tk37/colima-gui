@@ -6,6 +6,9 @@ public struct ContainerListView: View {
   private let controller: VMController
   private let slots: ContainerOperationSlots
   @Binding private var selection: ContainerID?
+  private let openShell: @MainActor (ContainerSummary) -> Void
+  @State private var searchText = ""
+  @State private var scope = ContainerScope.all
   @State private var notices: [ContainerID: DeleteNotice] = [:]
   /// One name per line: a Compose project name cannot contain a newline.
   @AppStorage("containers.collapsedProjects") private var collapsedProjects = ""
@@ -17,12 +20,14 @@ public struct ContainerListView: View {
     store: ContainerStore,
     controller: VMController,
     slots: ContainerOperationSlots,
-    selection: Binding<ContainerID?>
+    selection: Binding<ContainerID?>,
+    openShell: @escaping @MainActor (ContainerSummary) -> Void
   ) {
     self.store = store
     self.controller = controller
     self.slots = slots
     _selection = selection
+    self.openShell = openShell
   }
 
   public var body: some View {
@@ -33,6 +38,7 @@ public struct ContainerListView: View {
         confirm: { store.confirm(id: $0) },
         dismiss: { store.dismissConfirmation() })
       content
+        .safeAreaBar(edge: .top) { header }
     }
     .task { await store.monitor() }
     .onChange(of: store.projectOutcomes) { old, new in
@@ -56,17 +62,77 @@ public struct ContainerListView: View {
           LocalizedStringResource("No containers", bundle: #bundle), systemImage: "shippingbox",
           description: Text("Containers you create appear here.", bundle: #bundle))
       } else {
-        list
+        filteredList
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .safeAreaBar(edge: .top) { scopePicker }
       }
     }
   }
 
-  private var list: some View {
-    let groups = store.groups
-    return List(selection: $selection) {
-      ForEach(groups.projects, id: \.name) { project in
+  private var header: some View {
+    HStack(spacing: 8) {
+      InlineSearchField(
+        prompt: LocalizedStringResource("Search containers", bundle: #bundle),
+        text: $searchText, focusModifiers: .command
+      ) {
+        if !searchText.isEmpty {
+          Button(
+            LocalizedStringResource("Clear search", bundle: #bundle),
+            systemImage: "xmark.circle.fill"
+          ) { searchText = "" }
+          .foregroundStyle(.secondary)
+        }
+      }
+      Button(LocalizedStringResource("Refresh", bundle: #bundle), systemImage: "arrow.clockwise") {
+        Task { await store.refresh() }
+      }
+      .keyboardShortcut("r", modifiers: .command)
+      .disabled(!controller.isDockerReady)
+      .help(LocalizedStringResource("Refresh the container list", bundle: #bundle))
+    }
+    .labelStyle(.iconOnly)
+    .buttonStyle(.borderless)
+    .padding(.horizontal, 12)
+    .padding(.vertical, 8)
+  }
+
+  private var scopePicker: some View {
+    Picker(LocalizedStringResource("Show", bundle: #bundle), selection: $scope) {
+      ForEach(ContainerScope.allCases, id: \.self) { Text($0.title).tag($0) }
+    }
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .padding(.horizontal, 12)
+    .padding(.bottom, 8)
+  }
+
+  @ViewBuilder
+  private var filteredList: some View {
+    let groups = store.groups.filtered(query: query, scope: scope, keeping: failedContainers)
+    if !groups.isEmpty {
+      list(groups)
+    } else if query.isEmpty {
+      ContentUnavailableView(scope.emptyTitle, systemImage: "shippingbox")
+    } else {
+      ContentUnavailableView.search(text: searchText)
+    }
+  }
+
+  private var query: SearchQuery { SearchQuery(searchText) }
+
+  private var failedContainers: Set<ContainerID> {
+    store.projectOutcomes.values.reduce(into: Set(store.operationFailures.keys)) {
+      $0.formUnion($1.failed.keys)
+    }
+  }
+
+  private func list(_ groups: FilteredGroups) -> some View {
+    List(selection: $selection) {
+      ForEach(groups.projects, id: \.project.name) { item in
+        let project = item.project
         ComposeProjectSection(
           project: project,
+          visible: item.visible,
           outcome: store.projectOutcomes[project.name],
           operationFailures: store.operationFailures,
           slots: slots,
@@ -109,7 +175,7 @@ public struct ContainerListView: View {
 
   private func isExpanded(_ name: String) -> Binding<Bool> {
     Binding(
-      get: { !collapsed.contains(name) },
+      get: { !query.isEmpty || !collapsed.contains(name) },
       set: { setExpanded($0, name) })
   }
 
@@ -140,8 +206,30 @@ public struct ContainerListView: View {
         case .busy: notices[id] = .busy
         }
       },
+      openShell: openShell,
       performProject: { action, project in
         store.performProject(action, on: project)
       })
+  }
+}
+
+extension ContainerScope {
+  fileprivate var title: LocalizedStringResource {
+    switch self {
+    case .all: LocalizedStringResource("All", bundle: #bundle)
+    case .running:
+      LocalizedStringResource(
+        "containerState.running", defaultValue: "Running", bundle: #bundle)
+    case .stopped:
+      LocalizedStringResource("containerState.exited", defaultValue: "Stopped", bundle: #bundle)
+    }
+  }
+
+  fileprivate var emptyTitle: LocalizedStringResource {
+    switch self {
+    case .all: LocalizedStringResource("No containers", bundle: #bundle)
+    case .running: LocalizedStringResource("No running containers", bundle: #bundle)
+    case .stopped: LocalizedStringResource("No stopped containers", bundle: #bundle)
+    }
   }
 }

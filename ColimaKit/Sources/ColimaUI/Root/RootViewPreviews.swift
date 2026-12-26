@@ -33,6 +33,8 @@
         usageMonitor: scene.usage,
         containerStore: scene.containers.store,
         imageStore: scene.images.store,
+        diskUsage: DiskUsageStore(
+          engine: scene.containers.engine, controller: scene.containers.controller),
         volumeStore: scene.volumes.store,
         networkStore: scene.containers.networks,
         slots: scene.containers.slots,

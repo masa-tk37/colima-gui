@@ -29,7 +29,7 @@ extension Live {
 
         let volumes = try await client.listVolumes(danglingOnly: false)
         let dangling = try await client.listVolumes(danglingOnly: true)
-        let sizes = try await client.volumeSizes()
+        let sizes = try await client.volumeSizes(quickly: false)
         let volumeNames = Set(volumes.map(\.name))
         #expect(volumeNames == Set(try dockerLines(["volume", "ls", "-q"])))
         #expect(Set(dangling.map(\.name)).isSubset(of: volumeNames))

@@ -37,7 +37,7 @@ extension Live {
           !dangling.contains(named),
           "a volume referenced by a created container must not be dangling")
 
-        let sizes = try await client.volumeSizes()
+        let sizes = try await client.volumeSizes(quickly: false)
         #expect(sizes[named] != nil && sizes[anonymous] != nil)
         let rawNamed = try rawSize(of: named)
         let rawAnonymous = try rawSize(of: anonymous)
@@ -82,7 +82,7 @@ extension Live {
         }
         #expect(finished)
 
-        let size = try #require(try await client.volumeSizes()[volume])
+        let size = try #require(try await client.volumeSizes(quickly: false)[volume])
         let bytes = try #require(size.bytes)
         #expect(bytes >= 1_048_576)
         let raw = try rawSize(of: volume)

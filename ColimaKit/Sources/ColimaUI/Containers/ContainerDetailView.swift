@@ -17,9 +17,9 @@ enum ContainerDetailSection: CaseIterable, Identifiable {
   }
 }
 
-/// A log or statistics case carries its session, so leaving the case drops the session and the screen's `.task` that was running it.
+/// Each case carries its session, so leaving the case drops the session and the screen's `.task` that was running it.
 private enum Presentation {
-  case overview
+  case overview(ContainerInspection)
   case logs(LogSession)
   case stats(StatsSession)
 
@@ -104,7 +104,7 @@ private struct PresentedContainer: View {
     self.slots = slots
     let initial: Presentation =
       switch initialSection {
-      case .overview: .overview
+      case .overview: .overview(sessions.makeInspection(for: containerID))
       case .logs: .logs(sessions.makeLogSession(for: containerID))
       case .stats: .stats(sessions.makeStatsSession(for: containerID))
       }
@@ -129,22 +129,28 @@ private struct PresentedContainer: View {
         .padding(.vertical, 8)
         Divider()
         switch presentation {
-        case .overview:
+        case .overview(let inspection):
           if let summary {
-            ContainerOverview(summary: summary, networks: networks, slots: slots)
+            ContainerOverview(
+              summary: summary, inspection: inspection, networks: networks, slots: slots)
           } else {
             overviewPlaceholder(snapshot)
           }
         case .logs(let session):
           // The screen runs its session once, so a different session needs a different screen.
-          ContainerLogView(session: session).id(ObjectIdentifier(session))
+          ContainerLogView(
+            session: session,
+            containerName: summary?.name ?? String(containerID.rawValue.prefix(12))
+          )
+          .id(ObjectIdentifier(session))
         case .stats(let session):
           ContainerStatsView(session: session).id(ObjectIdentifier(session))
         }
       }
       .navigationTitle(
         summary.map { Text(verbatim: $0.name) }
-          ?? Text("Deleted container", bundle: #bundle))
+          ?? Text("Deleted container", bundle: #bundle)
+      )
     }
   }
 
@@ -177,7 +183,7 @@ private struct PresentedContainer: View {
       set: { section in
         guard section != presentation.section else { return }
         switch section {
-        case .overview: presentation = .overview
+        case .overview: presentation = .overview(sessions.makeInspection(for: containerID))
         case .logs: presentation = .logs(sessions.makeLogSession(for: containerID))
         case .stats: presentation = .stats(sessions.makeStatsSession(for: containerID))
         }
@@ -187,6 +193,7 @@ private struct PresentedContainer: View {
 
 private struct ContainerOverview: View {
   let summary: ContainerSummary
+  let inspection: ContainerInspection
   let networks: NetworkStore
   let slots: ContainerOperationSlots
 
@@ -200,19 +207,28 @@ private struct ContainerOverview: View {
           Text(verbatim: summary.image).textSelection(.enabled)
         }
         LabeledContent(LocalizedStringResource("Status", bundle: #bundle)) {
-          ContainerStateBadge(state: summary.state)
+          HStack(spacing: 8) {
+            if let health = summary.health { ContainerHealthBadge(health: health) }
+            if let status = summary.status { ContainerStatusText(status: status) }
+            ContainerStateBadge(state: summary.state)
+          }
         }
         LabeledContent(LocalizedStringResource("Published ports", bundle: #bundle)) {
-          Text(verbatim: summary.ports.displayText)
-            .monospacedDigit()
-            .textSelection(.enabled)
+          if summary.ports.isEmpty {
+            Text(verbatim: "—").foregroundStyle(.secondary)
+          } else {
+            ContainerPortLinks(ports: summary.ports, limit: 4)
+          }
         }
       }
+      ContainerConfigurationSections(snapshot: inspection.configuration)
       AttachedNetworksSection(networkNames: summary.networkNames)
       ContainerNetworkConnectSection(container: summary, networks: networks, slots: slots)
     }
     .formStyle(.grouped)
     // Keeps the candidate networks of ContainerNetworkConnectSection current while the overview is shown.
     .task { await networks.monitor() }
+    // `docker update` aside, the configuration is fixed at creation, so it is not polled.
+    .task(id: summary.state) { await inspection.refresh() }
   }
 }

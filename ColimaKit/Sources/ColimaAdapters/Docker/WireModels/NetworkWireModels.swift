@@ -27,7 +27,7 @@ private struct IPAMConfigWire: Decodable {
 }
 
 extension String? {
-  fileprivate var nonEmpty: String? {
+  var nonEmpty: String? {
     guard let self, !self.isEmpty else { return nil }
     return self
   }

@@ -5,6 +5,10 @@ import Testing
 
 private func bytes(_ s: String) -> Data { Data(s.utf8) }
 
+extension LineAssembler {
+  var pending: String { String(decoding: pendingBytes, as: UTF8.self) }
+}
+
 @Test func completeLinesAreReturnedAndNothingIsPending() {
   var assembler = LineAssembler()
   #expect(assembler.append(bytes("a\nb\n")) == ["a", "b"])

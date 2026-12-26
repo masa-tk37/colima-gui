@@ -5,15 +5,19 @@ import Observation
 public final class ImageStore {
   public var images: ResourceSnapshot<[ImageRow]> { listing.snapshot }
   public private(set) var removalFailures: [ImageReference: String] = [:]
-  public private(set) var removing: Set<ImageReference> = []
+  public internal(set) var removing: Set<ImageReference> = []
   public private(set) var pendingConfirmation: ConfirmationRequest?
   /// Containers per image ID, stopped ones included; `nil` when the container list could not be read.
   public private(set) var containerCounts: [String: Int]?
+  public internal(set) var pendingPrune: ImagePrunePlan?
+  public internal(set) var isPruning = false
+  public internal(set) var pruneRequestError: String?
+  public internal(set) var lastPruneReport: ImagePruneReport?
 
-  @ObservationIgnored private let engine: any DockerEngine
-  @ObservationIgnored private let controller: VMController
+  @ObservationIgnored let engine: any DockerEngine
+  @ObservationIgnored let controller: VMController
   @ObservationIgnored private let listing: ListRefresher<[ImageRow]>
-  @ObservationIgnored private let operations = OperationTracker()
+  @ObservationIgnored let operations = OperationTracker()
 
   public init(engine: any DockerEngine, controller: VMController) {
     self.engine = engine

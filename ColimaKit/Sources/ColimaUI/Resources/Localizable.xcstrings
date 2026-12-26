@@ -1,6 +1,32 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ (up to %lld times)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (up to %2$lld times)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（最大 %2$lld 回）"
+          }
+        }
+      }
+    },
+    "%@ reclaimable" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除可能 %@"
+          }
+        }
+      }
+    },
     "%@ was not found on this Mac." : {
       "localizations" : {
         "ja" : {
@@ -211,6 +237,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 件は削除できませんでした。"
+          }
+        }
+      }
+    },
+    "%lld matching lines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一致した行: %lld 行"
           }
         }
       }
@@ -427,6 +463,16 @@
         }
       }
     },
+    "All" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて"
+          }
+        }
+      }
+    },
     "All running" : {
       "localizations" : {
         "ja" : {
@@ -443,6 +489,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全て停止"
+          }
+        }
+      }
+    },
+    "Also delete other unused images" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの未使用イメージも削除する"
           }
         }
       }
@@ -557,6 +613,16 @@
         }
       }
     },
+    "Build cache" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビルドキャッシュ"
+          }
+        }
+      }
+    },
     "Built in" : {
       "localizations" : {
         "ja" : {
@@ -573,16 +639,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "組み込みネットワークは削除できません。"
-          }
-        }
-      }
-    },
-    "CPU" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU"
           }
         }
       }
@@ -819,6 +875,16 @@
         }
       }
     },
+    "Checking health" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヘルスチェック中"
+          }
+        }
+      }
+    },
     "Checking prerequisites" : {
       "localizations" : {
         "ja" : {
@@ -859,6 +925,16 @@
         }
       }
     },
+    "Clear search" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索語を消去"
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "ja" : {
@@ -875,6 +951,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Colima"
+          }
+        }
+      }
+    },
+    "colima exited with code %d" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "colima が終了コード %d で終了しました"
           }
         }
       }
@@ -929,6 +1015,26 @@
         }
       }
     },
+    "colima's output appears here when you start, stop or create the VM." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM を起動・停止・作成すると、colima の出力がここに表示されます。"
+          }
+        }
+      }
+    },
+    "colima's output is always available from Window › Operation log." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "colima の出力は、いつでも「ウインドウ」メニューの「操作ログ」から表示できます。"
+          }
+        }
+      }
+    },
     "Collapse %@" : {
       "localizations" : {
         "ja" : {
@@ -939,12 +1045,32 @@
         }
       }
     },
+    "Command" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンド"
+          }
+        }
+      }
+    },
     "Completed" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "完了"
+          }
+        }
+      }
+    },
+    "Configuration" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "構成"
           }
         }
       }
@@ -985,6 +1111,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "接続中のネットワーク"
+          }
+        }
+      }
+    },
+    "Container ID" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンテナ ID"
+          }
+        }
+      }
+    },
+    "Container list width" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンテナ一覧の幅"
           }
         }
       }
@@ -1039,12 +1185,80 @@
         }
       }
     },
+    "containerState.created" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成済み"
+          }
+        }
+      }
+    },
+    "containerState.exited" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止"
+          }
+        }
+      }
+    },
+    "containerState.running" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行中"
+          }
+        }
+      }
+    },
     "Content" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "表示する内容"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー"
+          }
+        }
+      }
+    },
+    "Copy the lines shown" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示中の行をコピー"
           }
         }
       }
@@ -1075,12 +1289,12 @@
         }
       }
     },
-    "Couldn't create the VM" : {
+    "Couldn't create “%@”" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "作成に失敗しました"
+            "value" : "「%@」を作成できませんでした"
           }
         }
       }
@@ -1115,12 +1329,38 @@
         }
       }
     },
-    "Couldn't create “%@”" : {
+    "Couldn't create the VM" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」を作成できませんでした"
+            "value" : "作成に失敗しました"
+          }
+        }
+      }
+    },
+    "Couldn't delete “%@”: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete “%1$@”: %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」の削除に失敗しました: %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't delete the build cache: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビルドキャッシュを削除できませんでした: %@"
           }
         }
       }
@@ -1141,22 +1381,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "マシンの削除に失敗しました"
-          }
-        }
-      }
-    },
-    "Couldn't delete “%@”: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't delete “%1$@”: %2$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%1$@」の削除に失敗しました: %2$@"
           }
         }
       }
@@ -1207,6 +1431,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ネットワークの一覧を取得できません: %@"
+          }
+        }
+      }
+    },
+    "Couldn't load the configuration: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "構成を取得できませんでした: %@"
+          }
+        }
+      }
+    },
+    "Couldn't load the disk usage: %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスク使用量を取得できませんでした: %@"
           }
         }
       }
@@ -1281,22 +1525,22 @@
         }
       }
     },
-    "Couldn't restart the VM" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再起動に失敗しました"
-          }
-        }
-      }
-    },
     "Couldn't restart the container: %@" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "再起動に失敗しました: %@"
+          }
+        }
+      }
+    },
+    "Couldn't restart the VM" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再起動に失敗しました"
           }
         }
       }
@@ -1311,22 +1555,22 @@
         }
       }
     },
+    "Couldn't save the log" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログを保存できませんでした"
+          }
+        }
+      }
+    },
     "Couldn't start connecting. Docker is unavailable, or this container is busy with another operation." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "接続を開始できませんでした。Docker が利用できないか、このコンテナが別の操作中です。"
-          }
-        }
-      }
-    },
-    "Couldn't start the VM" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "起動に失敗しました"
           }
         }
       }
@@ -1351,12 +1595,12 @@
         }
       }
     },
-    "Couldn't stop the VM" : {
+    "Couldn't start the VM" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "停止に失敗しました"
+            "value" : "起動に失敗しました"
           }
         }
       }
@@ -1377,6 +1621,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "マシンの停止に失敗しました"
+          }
+        }
+      }
+    },
+    "Couldn't stop the VM" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止に失敗しました"
+          }
+        }
+      }
+    },
+    "CPU" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU"
           }
         }
       }
@@ -1461,16 +1725,6 @@
         }
       }
     },
-    "Creating VM" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VM を作成中"
-          }
-        }
-      }
-    },
     "Creating the VM may reattach the remaining data disk." : {
       "localizations" : {
         "ja" : {
@@ -1487,6 +1741,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "作成すると、残っているデータディスクに再接続される場合があります。再接続を避けるには、削除からやり直してください。"
+          }
+        }
+      }
+    },
+    "Creating VM" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM を作成中"
           }
         }
       }
@@ -1531,12 +1795,32 @@
         }
       }
     },
+    "Delete images that no container uses" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どのコンテナも使っていないイメージを削除"
+          }
+        }
+      }
+    },
     "Delete networks that no running container is connected to" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "実行中のコンテナが接続していないネットワークを削除"
+          }
+        }
+      }
+    },
+    "Delete the build cache not in use" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使われていないビルドキャッシュを削除"
           }
         }
       }
@@ -1581,12 +1865,58 @@
         }
       }
     },
+    "Delete unused images?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未使用のイメージを削除しますか？"
+          }
+        }
+      }
+    },
     "Delete volumes that no container uses" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "どのコンテナにも使われていないボリュームを削除"
+          }
+        }
+      }
+    },
+    "Delete…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除…"
+          }
+        }
+      }
+    },
+    "Deleted %lld images. Space reclaimed: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Deleted %1$lld images. Space reclaimed: %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 個のイメージを削除しました。回復した容量: %2$@"
+          }
+        }
+      }
+    },
+    "Deleted %lld images. The space reclaimed could not be measured." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個のイメージを削除しました。回復した容量は測定できませんでした。"
           }
         }
       }
@@ -1657,6 +1987,26 @@
         }
       }
     },
+    "Deleted images can't be recovered; pull or build them again when you need them. Images any container uses, even a stopped one, are not listed." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除したイメージは元に戻せません。必要になったら pull またはビルドし直してください。停止中のものを含め、コンテナが使っているイメージは一覧に含まれません。"
+          }
+        }
+      }
+    },
+    "Deleted the build cache. Space reclaimed: %@." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビルドキャッシュを削除しました。回復した容量: %@"
+          }
+        }
+      }
+    },
     "Deleting" : {
       "localizations" : {
         "ja" : {
@@ -1667,12 +2017,22 @@
         }
       }
     },
-    "Deleting VM" : {
+    "Deleting the build cache…" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VM を削除中"
+            "value" : "ビルドキャッシュを削除中…"
+          }
+        }
+      }
+    },
+    "Deleting unused images…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未使用のイメージを削除中…"
           }
         }
       }
@@ -1693,6 +2053,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未使用のボリュームを削除しています…"
+          }
+        }
+      }
+    },
+    "Deleting VM" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM を削除中"
           }
         }
       }
@@ -1737,16 +2107,6 @@
         }
       }
     },
-    "Disconnect from the Networks screen." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切断はネットワークの画面で行います。"
-          }
-        }
-      }
-    },
     "Disconnect “%@” from this network" : {
       "localizations" : {
         "ja" : {
@@ -1757,12 +2117,32 @@
         }
       }
     },
+    "Disconnect from the Networks screen." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切断はネットワークの画面で行います。"
+          }
+        }
+      }
+    },
     "Disk" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ディスク"
+          }
+        }
+      }
+    },
+    "Disk usage" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスク使用量"
           }
         }
       }
@@ -1803,6 +2183,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Docker VM"
+          }
+        }
+      }
+    },
+    "Doesn't restart automatically" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動では再起動しない"
           }
         }
       }
@@ -1867,6 +2257,16 @@
         }
       }
     },
+    "Environment variables (%lld)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "環境変数（%lld 件）"
+          }
+        }
+      }
+    },
     "Expand %@" : {
       "localizations" : {
         "ja" : {
@@ -1883,6 +2283,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "失敗"
+          }
+        }
+      }
+    },
+    "Find" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索"
           }
         }
       }
@@ -1987,22 +2397,52 @@
         }
       }
     },
+    "Health check result" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヘルスチェックの結果"
+          }
+        }
+      }
+    },
+    "Healthy" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正常"
+          }
+        }
+      }
+    },
+    "Hidden value" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伏せた値"
+          }
+        }
+      }
+    },
+    "Hide the value of %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の値を隠す"
+          }
+        }
+      }
+    },
     "Hide this project's containers" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "このプロジェクトのコンテナを隠す"
-          }
-        }
-      }
-    },
-    "IP address" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IP アドレス"
           }
         }
       }
@@ -2067,6 +2507,16 @@
         }
       }
     },
+    "IP address" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IP アドレス"
+          }
+        }
+      }
+    },
     "Its output can't be shown." : {
       "localizations" : {
         "ja" : {
@@ -2107,7 +2557,57 @@
         }
       }
     },
+    "limactl exited with code %d" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "limactl が終了コード %d で終了しました"
+          }
+        }
+      }
+    },
+    "limactl not found" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "limactl が見つかりません"
+          }
+        }
+      }
+    },
+    "limactl was not found. Install Lima, then try again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "limactl が見つかりません。Lima をインストールしてから、もう一度試してください。"
+          }
+        }
+      }
+    },
+    "limactl's output appears here when you create, start, stop or delete the machine." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マシンを作成・起動・停止・削除すると、limactl の出力がここに表示されます。"
+          }
+        }
+      }
+    },
     "Linux machines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linux マシン"
+          }
+        }
+      }
+    },
+    "Linux Machines" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -2247,6 +2747,16 @@
         }
       }
     },
+    "macOS denied this app permission to control the terminal. Allow it in System Settings › Privacy & Security › Automation, then try again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS がこのアプリにターミナルの操作を許可しませんでした。システム設定 › プライバシーとセキュリティ › オートメーション で許可してから、もう一度試してください。"
+          }
+        }
+      }
+    },
     "Maximum %@" : {
       "localizations" : {
         "ja" : {
@@ -2273,6 +2783,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "欠測"
+          }
+        }
+      }
+    },
+    "Mounts" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マウント"
           }
         }
       }
@@ -2327,22 +2847,12 @@
         }
       }
     },
-    "No Linux distributions are available." : {
+    "Next match" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "利用できる Linux ディストリビューションがありません。"
-          }
-        }
-      }
-    },
-    "No VM operations yet" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VM の操作はまだありません"
+            "value" : "次の一致"
           }
         }
       }
@@ -2407,6 +2917,16 @@
         }
       }
     },
+    "No Linux distributions are available." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用できる Linux ディストリビューションがありません。"
+          }
+        }
+      }
+    },
     "No logs" : {
       "localizations" : {
         "ja" : {
@@ -2433,6 +2953,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "マシンがありません"
+          }
+        }
+      }
+    },
+    "No mounts" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マウントはありません"
           }
         }
       }
@@ -2487,6 +3017,36 @@
         }
       }
     },
+    "No running containers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行中のコンテナはありません"
+          }
+        }
+      }
+    },
+    "No stopped containers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止中のコンテナはありません"
+          }
+        }
+      }
+    },
+    "No VM operations yet" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM の操作はまだありません"
+          }
+        }
+      }
+    },
     "No volumes" : {
       "localizations" : {
         "ja" : {
@@ -2537,12 +3097,22 @@
         }
       }
     },
-    "Open Settings" : {
+    "Open %@ in the browser" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "設定を開く"
+            "value" : "%@ をブラウザで開く"
+          }
+        }
+      }
+    },
+    "Open in browser" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザで開く"
           }
         }
       }
@@ -2553,6 +3123,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "メインウィンドウを開く"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定を開く"
           }
         }
       }
@@ -2603,6 +3183,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "操作ログ"
+          }
+        }
+      }
+    },
+    "Other unused images" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの未使用イメージ"
           }
         }
       }
@@ -2667,6 +3257,16 @@
         }
       }
     },
+    "Previous match" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前の一致"
+          }
+        }
+      }
+    },
     "Project status: %@" : {
       "localizations" : {
         "ja" : {
@@ -2697,6 +3297,16 @@
         }
       }
     },
+    "Read-only" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み取り専用"
+          }
+        }
+      }
+    },
     "Recreate" : {
       "localizations" : {
         "ja" : {
@@ -2723,6 +3333,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新"
+          }
+        }
+      }
+    },
+    "Refresh the container list" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンテナの一覧を更新"
           }
         }
       }
@@ -2833,6 +3453,16 @@
         }
       }
     },
+    "Restart policy" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再起動ポリシー"
+          }
+        }
+      }
+    },
     "Restarting" : {
       "localizations" : {
         "ja" : {
@@ -2873,6 +3503,16 @@
         }
       }
     },
+    "Running containers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行中のコンテナ"
+          }
+        }
+      }
+    },
     "Runtime" : {
       "localizations" : {
         "ja" : {
@@ -2899,6 +3539,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "変更を保存"
+          }
+        }
+      }
+    },
+    "Save the lines shown…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示中の行を保存…"
           }
         }
       }
@@ -2933,6 +3583,16 @@
         }
       }
     },
+    "Saves the lines shown here, not the container's full log. The app reads the last 500 lines when the log opens and keeps up to 50,000." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存するのはここに表示している行で、コンテナの全ログではありません。アプリはログを開いたときに直近 500 行を読み込み、最大 50,000 行を保持します。"
+          }
+        }
+      }
+    },
     "Saving" : {
       "localizations" : {
         "ja" : {
@@ -2959,6 +3619,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ログの末尾へ移動して、自動スクロールを再開する"
+          }
+        }
+      }
+    },
+    "Search containers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンテナを検索"
+          }
+        }
+      }
+    },
+    "Search images" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "イメージを検索"
+          }
+        }
+      }
+    },
+    "Search log" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログを検索"
+          }
+        }
+      }
+    },
+    "Search machines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マシンを検索"
+          }
+        }
+      }
+    },
+    "Search networks" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ネットワークを検索"
+          }
+        }
+      }
+    },
+    "Search volumes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボリュームを検索"
           }
         }
       }
@@ -3023,12 +3743,32 @@
         }
       }
     },
+    "Show" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示"
+          }
+        }
+      }
+    },
     "Show log" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ログを表示"
+          }
+        }
+      }
+    },
+    "Show matching lines only" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一致した行だけを表示"
           }
         }
       }
@@ -3043,12 +3783,32 @@
         }
       }
     },
+    "Show the value of %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の値を表示"
+          }
+        }
+      }
+    },
     "Show this project's containers" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "このプロジェクトのコンテナを表示"
+          }
+        }
+      }
+    },
+    "Show timestamps" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時刻を表示"
           }
         }
       }
@@ -3089,6 +3849,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サイズ"
+          }
+        }
+      }
+    },
+    "Size unknown" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイズ不明"
           }
         }
       }
@@ -3383,46 +4153,6 @@
         }
       }
     },
-    "The VM hasn't been created" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VM が未作成です"
-          }
-        }
-      }
-    },
-    "The VM hasn't been created yet." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VM はまだ作成されていません。"
-          }
-        }
-      }
-    },
-    "The VM is stopped" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VM が停止中です"
-          }
-        }
-      }
-    },
-    "The VM still exists after deletion" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "削除のあとも VM が残っています"
-          }
-        }
-      }
-    },
     "The address appears in the list once the machine starts. This can't be undone here." : {
       "localizations" : {
         "ja" : {
@@ -3549,12 +4279,62 @@
         }
       }
     },
+    "The VM hasn't been created" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM が未作成です"
+          }
+        }
+      }
+    },
+    "The VM hasn't been created yet." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM はまだ作成されていません。"
+          }
+        }
+      }
+    },
+    "The VM is stopped" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM が停止中です"
+          }
+        }
+      }
+    },
+    "The VM still exists after deletion" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除のあとも VM が残っています"
+          }
+        }
+      }
+    },
     "There are no networks without a running container." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "実行中のコンテナが接続していないネットワークはありません。"
+          }
+        }
+      }
+    },
+    "There are no unused images." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未使用のイメージはありません。"
           }
         }
       }
@@ -3629,6 +4409,26 @@
         }
       }
     },
+    "Total" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合計"
+          }
+        }
+      }
+    },
+    "Unhealthy" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "異常"
+          }
+        }
+      }
+    },
     "Unknown" : {
       "localizations" : {
         "ja" : {
@@ -3655,6 +4455,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無制限（%lld コア）"
+          }
+        }
+      }
+    },
+    "Untagged images" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タグのないイメージ"
           }
         }
       }
@@ -3699,6 +4509,16 @@
         }
       }
     },
+    "Value" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "値"
+          }
+        }
+      }
+    },
     "VM" : {
       "localizations" : {
         "ja" : {
@@ -3715,16 +4535,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VM タイプ"
-          }
-        }
-      }
-    },
-    "Value" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "値"
           }
         }
       }
@@ -3749,12 +4559,32 @@
         }
       }
     },
+    "Working directory" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作業ディレクトリ"
+          }
+        }
+      }
+    },
     "Working on the VM" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VM を操作中"
+          }
+        }
+      }
+    },
+    "Wrap lines" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行を折り返す"
           }
         }
       }
@@ -3775,134 +4605,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "既定の設定で VM を作成できます。"
-          }
-        }
-      }
-    },
-    "colima exited with code %d" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "colima が終了コード %d で終了しました"
-          }
-        }
-      }
-    },
-    "colima's output appears here when you start, stop or create the VM." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VM を起動・停止・作成すると、colima の出力がここに表示されます。"
-          }
-        }
-      }
-    },
-    "colima's output is always available from Window › Operation log." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "colima の出力は、いつでも「ウインドウ」メニューの「操作ログ」から表示できます。"
-          }
-        }
-      }
-    },
-    "containerState.created" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Created"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作成済み"
-          }
-        }
-      }
-    },
-    "containerState.exited" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stopped"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止"
-          }
-        }
-      }
-    },
-    "containerState.running" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Running"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "実行中"
-          }
-        }
-      }
-    },
-    "limactl exited with code %d" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "limactl が終了コード %d で終了しました"
-          }
-        }
-      }
-    },
-    "limactl not found" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "limactl が見つかりません"
-          }
-        }
-      }
-    },
-    "limactl was not found. Install Lima, then try again." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "limactl が見つかりません。Lima をインストールしてから、もう一度試してください。"
-          }
-        }
-      }
-    },
-    "limactl's output appears here when you create, start, stop or delete the machine." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "マシンを作成・起動・停止・削除すると、limactl の出力がここに表示されます。"
-          }
-        }
-      }
-    },
-    "macOS denied this app permission to control the terminal. Allow it in System Settings › Privacy & Security › Automation, then try again." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS がこのアプリにターミナルの操作を許可しませんでした。システム設定 › プライバシーとセキュリティ › オートメーション で許可してから、もう一度試してください。"
           }
         }
       }

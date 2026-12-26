@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ComposeProjectSection: View {
   let project: ComposeProject
+  let visible: [ContainerSummary]
   let outcome: BatchOutcome<ContainerID>?
   let operationFailures: [ContainerID: ContainerOperationFailure]
   let slots: ContainerOperationSlots
@@ -14,7 +15,7 @@ struct ComposeProjectSection: View {
   var body: some View {
     Section {
       if isExpanded {
-        ForEach(project.containers) { container in
+        ForEach(visible) { container in
           ContainerRow(
             container: container,
             isOperating: slots.isBusy(container.id),

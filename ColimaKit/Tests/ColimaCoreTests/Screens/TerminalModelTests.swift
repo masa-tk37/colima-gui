@@ -192,7 +192,7 @@ private struct Harness {
     let name = try machineName("web")
     await model.openShell(for: name, workdir: nil)
     let failure = try #require(model.lastLaunchFailure)
-    #expect(failure.machine == name)
+    #expect(failure.target == .machine(name))
     #expect(failure.error == error)
     model.dismissLaunchFailure()
     #expect(model.lastLaunchFailure == nil)
@@ -223,5 +223,35 @@ private struct Harness {
     await model.openShell(for: name, workdir: nil)
     let second = try #require(model.lastLaunchFailure)
     #expect(first.id != second.id)
+  }
+
+  @Test func aContainerShellUsesTheVerifiedIDAndTheCurrentChoice() async throws {
+    let harness = Harness()
+    defer { harness.tearDown() }
+    let model = harness.makeModel()
+    await model.select(.ghostty)
+    let id = ContainerID(rawValue: String(repeating: "ab", count: 32))
+    await model.openShell(in: container(id))
+    let safe = try #require(ShellSafeContainerID(id))
+    #expect(harness.launcher.calls.contains(.openContainerShell(safe, .ghostty)))
+    #expect(model.lastLaunchFailure == nil)
+  }
+
+  @Test func aContainerIDThatIsNotAFullHexIDNeverReachesTheLauncher() async throws {
+    let harness = Harness()
+    defer { harness.tearDown() }
+    let model = harness.makeModel()
+    await model.openShell(in: container(ContainerID(rawValue: "web; rm -rf /")))
+    #expect(
+      !harness.launcher.calls.contains {
+        if case .openContainerShell = $0 { true } else { false }
+      })
+    #expect(model.lastLaunchFailure?.target == .container(name: "web"))
+  }
+
+  private func container(_ id: ContainerID) -> ContainerSummary {
+    ContainerSummary(
+      id: id, name: "web", image: "nginx", state: .running, ports: [], labels: [:],
+      networkNames: [], imageID: "")
   }
 }

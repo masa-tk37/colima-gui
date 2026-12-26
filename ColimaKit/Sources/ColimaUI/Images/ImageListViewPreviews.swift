@@ -38,6 +38,14 @@
     ListPreview(scenario: .removalFailed)
   }
 
+  #Preview("List: delete unused confirmation") {
+    ListPreview(scenario: .pendingPrune)
+  }
+
+  #Preview("List: deleted unused, one failed") {
+    ListPreview(scenario: .pruned)
+  }
+
   #Preview("List: load failure (no list)") {
     ListPreview(scenario: .listFailed)
   }

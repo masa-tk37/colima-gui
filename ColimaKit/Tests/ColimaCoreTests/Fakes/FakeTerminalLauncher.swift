@@ -8,6 +8,7 @@ final class FakeTerminalLauncher: TerminalLauncher {
     case availability(TerminalChoice)
     case application(URL)
     case openShell(MachineName, workdir: String?, TerminalChoice)
+    case openContainerShell(ShellSafeContainerID, TerminalChoice)
   }
 
   struct Config: Sendable {
@@ -57,8 +58,18 @@ final class FakeTerminalLauncher: TerminalLauncher {
   func openShell(for name: MachineName, workdir: String?, in choice: TerminalChoice) async
     -> Result<Void, ShellLaunchError>
   {
+    await open(.openShell(name, workdir: workdir, choice))
+  }
+
+  func openContainerShell(_ id: ShellSafeContainerID, in choice: TerminalChoice) async
+    -> Result<Void, ShellLaunchError>
+  {
+    await open(.openContainerShell(id, choice))
+  }
+
+  private func open(_ call: Call) async -> Result<Void, ShellLaunchError> {
     let (result, hook) = state.withLock { state in
-      state.calls.append(.openShell(name, workdir: workdir, choice))
+      state.calls.append(call)
       let results = state.config.openShell
       defer { state.openShellCount += 1 }
       return (

@@ -9,6 +9,7 @@ public enum DestructiveIntent: Sendable, Equatable {
   case recreateVM(RecreatePlan)
   case deleteContainer(ContainerID)
   case deleteImage(ImageReference)
+  case pruneBuildCache
   case deleteVolume(name: String)
   case pruneVolumes(names: [String])
   case deleteNetwork(DeletableNetworkID)

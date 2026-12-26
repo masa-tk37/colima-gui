@@ -46,6 +46,7 @@ private struct Harness {
     TerminalShellLauncher(
       locateApplication: { [located] in located.locate($0) },
       invocation: LimaInvocation(homebrewDirectory: homebrew, homeDirectory: home),
+      sshInvocation: ColimaSSHInvocation(homeDirectory: home, sshPath: bin.path("ssh")),
       runner: ProcessRunner(pipeEOFGrace: .milliseconds(500), killGrace: .seconds(2)),
       openPath: bin.path("open"),
       osascriptPath: bin.path("osascript"),
@@ -61,6 +62,11 @@ private struct Harness {
   func installOsascript(exitCode: Int32 = 0, stderr: String = "") throws {
     try bin.install(
       "osascript", script: recorder(exitCode: exitCode, stderr: stderr, inspectLastArgument: false))
+  }
+
+  func installSSH(exitCode: Int32 = 0) throws {
+    try bin.install(
+      "ssh", script: recorder(exitCode: exitCode, stderr: "", inspectLastArgument: false))
   }
 
   func installLimactl() throws {
@@ -413,6 +419,105 @@ struct TerminalShellLauncherGhosttyTests {
 
     #expect(result.failure == .applicationNotFound)
     #expect(!harness.didRun("osascript"))
+  }
+}
+
+@Suite("TerminalShellLauncher: コンテナのシェル")
+struct TerminalShellLauncherContainerTests {
+  private let rawID = String(repeating: "0a9f", count: 16)
+
+  private func container() throws -> ShellSafeContainerID {
+    try #require(ShellSafeContainerID(ContainerID(rawValue: rawID)))
+  }
+
+  private func expectedArguments(_ harness: Harness) -> [String] {
+    [
+      "-F", harness.home + "/.colima/_lima/colima/ssh.config", "-o", "ControlMaster=no", "-o",
+      "BatchMode=yes", "-t", "lima-colima",
+      "docker exec -it \(rawID) sh -c 'if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi'",
+    ]
+  }
+
+  /// Feeds one line of input, so a script that waits for Return ends.
+  private func run(_ executable: String, _ arguments: [String]) throws -> (String, Int32) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: executable)
+    process.arguments = arguments
+    let input = Pipe()
+    let output = Pipe()
+    process.standardInput = input
+    process.standardOutput = output
+    try process.run()
+    try input.fileHandleForWriting.write(contentsOf: Data("\n".utf8))
+    try input.fileHandleForWriting.close()
+    let data = try output.fileHandleForReading.readToEnd() ?? Data()
+    process.waitUntilExit()
+    return (String(decoding: data, as: UTF8.self), process.terminationStatus)
+  }
+
+  @Test func terminalScriptRunsDockerExecInTheVMOverSSH() async throws {
+    let harness = try Harness()
+    defer { harness.bin.remove() }
+    try harness.installOpen()
+    try harness.installSSH()
+
+    let result = await harness.launcher().openContainerShell(try container(), in: .terminal)
+    #expect(result.isSuccess)
+    #expect(
+      Array(try harness.recordedArguments("open").prefix(2)) == ["-b", "com.apple.Terminal"])
+
+    let (output, status) = try run("/bin/sh", [harness.bin.path("open.copy")])
+    #expect(status == 0)
+    #expect(output.isEmpty)
+    #expect(try harness.recordedArguments("ssh") == expectedArguments(harness))
+  }
+
+  @Test(arguments: [Int32(1), 127, 255])
+  func aShellThatFailsRightAwayLeavesANoticeAndItsExitCode(exitCode: Int32) async throws {
+    let harness = try Harness()
+    defer { harness.bin.remove() }
+    try harness.installOpen()
+    try harness.installSSH(exitCode: exitCode)
+
+    _ = await harness.launcher().openContainerShell(try container(), in: .terminal)
+
+    let (output, status) = try run("/bin/sh", [harness.bin.path("open.copy")])
+    #expect(status == exitCode)
+    #expect(!output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+  }
+
+  @Test func customAppReceivesTheScript() async throws {
+    let harness = try Harness()
+    defer { harness.bin.remove() }
+    try harness.installOpen()
+    let app = try harness.makeAppDirectory(named: "iTerm.app")
+    let result = await harness.launcher().openContainerShell(
+      try container(), in: .custom(customApp(path: app)))
+    #expect(result.isSuccess)
+    #expect(Array(try harness.recordedArguments("open").prefix(2)) == ["-a", app])
+  }
+
+  @Test func ghosttyCommandReachesSSHIntact() async throws {
+    let harness = try Harness()
+    defer { harness.bin.remove() }
+    try harness.installOsascript()
+    try harness.installSSH()
+
+    let result = await harness.launcher().openContainerShell(try container(), in: .ghostty)
+    #expect(result.isSuccess)
+    let command = try #require(try harness.recordedArguments("osascript").last)
+
+    let (_, status) = try run(
+      "/bin/bash", ["--noprofile", "--norc", "-c", "exec -l " + command])
+    #expect(status == 0)
+    #expect(try harness.recordedArguments("ssh") == expectedArguments(harness))
+  }
+
+  @Test func missingAppOpensNothing() async throws {
+    let harness = try Harness(known: [])
+    defer { harness.bin.remove() }
+    let result = await harness.launcher().openContainerShell(try container(), in: .ghostty)
+    #expect(result.failure == .applicationNotFound)
   }
 }
 

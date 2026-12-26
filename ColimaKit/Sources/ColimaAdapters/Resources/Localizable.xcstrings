@@ -67,32 +67,32 @@
         }
       }
     },
+    "limactl did not respond in time." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "limactl が時間内に応答しませんでした。"
+          }
+        }
+      }
+    },
+    "limactl was not found at %@." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に limactl が見つかりません。"
+          }
+        }
+      }
+    },
     "Opening the shell was cancelled." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "シェルを開く操作はキャンセルされました。"
-          }
-        }
-      }
-    },
-    "The ColimaGUI background helper could not be registered. Reinstall ColimaGUI, then retry." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ColimaGUI のバックグラウンドヘルパーを登録できませんでした。ColimaGUI を入れ直してから再試行してください。"
-          }
-        }
-      }
-    },
-    "The ColimaGUI background helper is turned off. Turn on ColimaGUI in System Settings > General > Login Items & Extensions, then retry." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ColimaGUI のバックグラウンドヘルパーがオフになっています。システム設定 > 一般 > ログイン項目と機能拡張 で ColimaGUI をオンにしてから再試行してください。"
           }
         }
       }
@@ -167,6 +167,26 @@
         }
       }
     },
+    "The ColimaGUI background helper could not be registered. Reinstall ColimaGUI, then retry." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ColimaGUI のバックグラウンドヘルパーを登録できませんでした。ColimaGUI を入れ直してから再試行してください。"
+          }
+        }
+      }
+    },
+    "The ColimaGUI background helper is turned off. Turn on ColimaGUI in System Settings > General > Login Items & Extensions, then retry." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ColimaGUI のバックグラウンドヘルパーがオフになっています。システム設定 > 一般 > ログイン項目と機能拡張 で ColimaGUI をオンにしてから再試行してください。"
+          }
+        }
+      }
+    },
     "The file is not valid UTF-8." : {
       "localizations" : {
         "ja" : {
@@ -199,6 +219,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定ファイルの行頭に `%@:` の行がありません。"
+          }
+        }
+      }
+    },
+    "The shell ended right away or lost its connection. Press Return to close this window." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シェルがすぐに終了したか、接続が切れました。Return キーを押すとこのウインドウを閉じます。"
           }
         }
       }
@@ -239,26 +269,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "`%@:` と同じ行に値がありません。"
-          }
-        }
-      }
-    },
-    "limactl did not respond in time." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "limactl が時間内に応答しませんでした。"
-          }
-        }
-      }
-    },
-    "limactl was not found at %@." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ に limactl が見つかりません。"
           }
         }
       }

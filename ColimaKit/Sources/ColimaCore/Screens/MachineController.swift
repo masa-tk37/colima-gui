@@ -35,6 +35,7 @@ public final class MachineController {
   @ObservationIgnored var operationGeneration = 0
   @ObservationIgnored var operationTasks: [MachineKey: Task<Void, Never>] = [:]
   @ObservationIgnored private let poller = Poller(interval: PollingCadence.foreground.interval)
+  @ObservationIgnored private let monitorSlot = MonitorSlot()
   @ObservationIgnored private var lastStartedRead = 0
   @ObservationIgnored private var lastAppliedRead = 0
   @ObservationIgnored var earlierQueryPending = true
@@ -77,7 +78,7 @@ public final class MachineController {
     poller.setInterval(cadence.interval)
   }
 
-  /// The machines screen owns the task, so nothing runs while the screen is not shown.
+  /// The machines screen and the open menu bar menu own the tasks, so nothing runs while neither is shown.
   public func monitor() async {
     await monitor(clock: ContinuousClock())
   }
@@ -86,10 +87,14 @@ public final class MachineController {
     clock: C,
     didCompleteRound: @escaping @Sendable () -> Void = {}
   ) async where C.Duration == Duration {
-    await detectToolchain()
-    earlierQueryPending = true
-    await poller.run(clock: clock, didCompleteRound: didCompleteRound) { [self] in
-      await pollOnce()
+    await monitorSlot.run {
+      await detectToolchain()
+      earlierQueryPending = true
+      await poller.run(clock: clock, didCompleteRound: didCompleteRound) { [self] in
+        await pollOnce()
+      }
+    } onJoin: {
+      await refreshNow()
     }
   }
 
@@ -252,6 +257,12 @@ public struct MachineRow: Sendable, Equatable, Identifiable {
   public let cancelRequested: Bool
 
   public var id: MachineKey { name.key }
+}
+
+extension MachineRow: SearchableRow {
+  public var searchableText: [String] {
+    [name.rawValue, distribution, ipAddress].compactMap(\.self)
+  }
 }
 
 extension MachineDisplayState {

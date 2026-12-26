@@ -39,7 +39,7 @@ struct RemovalFailurePanel: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .frame(maxHeight: 120)
+      .cappedToFailureHeight()
       .background(.bar)
       .accessibilityElement(children: .contain)
     }
@@ -118,6 +118,13 @@ struct PruneFailureList: View {
         Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
       }
     }
-    .frame(maxHeight: 120)
+    .cappedToFailureHeight()
+  }
+}
+
+extension ScrollView {
+  /// `maxHeight` alone always takes the full height; the fixed size makes a short content take only its own.
+  fileprivate func cappedToFailureHeight() -> some View {
+    frame(maxHeight: 120).fixedSize(horizontal: false, vertical: true)
   }
 }

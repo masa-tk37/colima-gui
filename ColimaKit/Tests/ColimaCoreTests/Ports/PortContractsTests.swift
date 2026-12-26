@@ -28,9 +28,13 @@ private final class RecordingEngine: DockerEngine {
     await onChunk([0x61])
   }
   func listImages() async throws(DockerError) -> [ImageSummary] { [] }
+  func danglingImageIDs() async throws(DockerError) -> Set<String> { [] }
   func removeImage(_ reference: ImageReference) async throws(DockerError) {}
+  func diskUsage() async throws(DockerError) -> DiskUsage { .sample }
+  func imageDiskUsage() async throws(DockerError) -> DiskUsage.Category { DiskUsage.sample.images }
+  func pruneBuildCache() async throws(DockerError) -> Int64 { 0 }
   func listVolumes(danglingOnly: Bool) async throws(DockerError) -> [VolumeSummary] { [] }
-  func volumeSizes() async throws(DockerError) -> [String: VolumeSize] { [:] }
+  func volumeSizes(quickly: Bool) async throws(DockerError) -> [String: VolumeSize] { [:] }
   func removeVolume(name: String) async throws(DockerError) {}
   func listNetworks(danglingOnly: Bool) async throws(DockerError) -> [NetworkSummary] { [] }
   func inspectNetwork(id: NetworkID) async throws(DockerError) -> NetworkDetail {

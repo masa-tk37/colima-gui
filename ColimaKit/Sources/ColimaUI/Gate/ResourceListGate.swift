@@ -10,8 +10,16 @@ struct ResourceListGate<Rows: Sendable, Content: View>: View {
   @ViewBuilder let content: (Rows) -> Content
 
   var body: some View {
+    state
+      // An empty-state view is only as tall as its text, so a bar the owner puts on top would sit mid-screen.
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  @ViewBuilder
+  private var state: some View {
     if let rows = snapshot.value, controller.dockerAvailability == .ready {
       content(rows)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         // A system bar over the list, so the scroll edge effect separates it instead of a drawn background.
         .safeAreaBar(edge: .top) {
           if let error = snapshot.error {
@@ -33,7 +41,6 @@ struct ResourceListGate<Rows: Sendable, Content: View>: View {
       }
     } else {
       ProgressView(loadingTitle)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
 }

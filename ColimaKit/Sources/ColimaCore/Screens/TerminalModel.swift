@@ -6,14 +6,19 @@ public enum CustomSelectionOutcome: Sendable, Equatable {
   case rejectedNotApplication
 }
 
+public enum ShellTarget: Sendable, Equatable {
+  case machine(MachineName)
+  case container(name: String)
+}
+
 public struct ShellLaunchFailure: Sendable, Equatable, Identifiable {
   public let id: UUID
-  public let machine: MachineName
+  public let target: ShellTarget
   public let error: ShellLaunchError
 
-  public init(id: UUID = UUID(), machine: MachineName, error: ShellLaunchError) {
+  public init(id: UUID = UUID(), target: ShellTarget, error: ShellLaunchError) {
     self.id = id
-    self.machine = machine
+    self.target = target
     self.error = error
   }
 }
@@ -26,6 +31,17 @@ public final class TerminalModel {
   /// `nil` until the first check completes.
   public internal(set) var availability: TerminalAvailability?
   public internal(set) var lastLaunchFailure: ShellLaunchFailure?
+
+  // Machines and containers share this model; each screen shows only the failures it caused.
+  public var machineShellFailure: ShellLaunchFailure? {
+    guard let lastLaunchFailure, case .machine = lastLaunchFailure.target else { return nil }
+    return lastLaunchFailure
+  }
+
+  public var containerShellFailure: ShellLaunchFailure? {
+    guard let lastLaunchFailure, case .container = lastLaunchFailure.target else { return nil }
+    return lastLaunchFailure
+  }
 
   @ObservationIgnored private let launcher: any TerminalLauncher
   @ObservationIgnored private let defaults: UserDefaults
@@ -59,12 +75,32 @@ public final class TerminalModel {
     availability = result
   }
 
-  public func openShell(for name: MachineName, workdir: String?) async {
-    switch await launcher.openShell(for: name, workdir: workdir, in: choice) {
+  @discardableResult
+  public func openShell(for name: MachineName, workdir: String?) async -> Bool {
+    record(
+      await launcher.openShell(for: name, workdir: workdir, in: choice), for: .machine(name))
+  }
+
+  public func openShell(in container: ContainerSummary) async {
+    let target = ShellTarget.container(name: container.name)
+    guard let id = ShellSafeContainerID(container.id) else {
+      let detail = String(
+        localized: "The engine returned an unexpected container ID.", bundle: #bundle)
+      record(.failure(.failed(detail: detail)), for: target)
+      return
+    }
+    record(await launcher.openContainerShell(id, in: choice), for: target)
+  }
+
+  @discardableResult
+  private func record(_ result: Result<Void, ShellLaunchError>, for target: ShellTarget) -> Bool {
+    switch result {
     case .success:
       lastLaunchFailure = nil
+      return true
     case .failure(let error):
-      lastLaunchFailure = ShellLaunchFailure(machine: name, error: error)
+      lastLaunchFailure = ShellLaunchFailure(target: target, error: error)
+      return false
     }
   }
 

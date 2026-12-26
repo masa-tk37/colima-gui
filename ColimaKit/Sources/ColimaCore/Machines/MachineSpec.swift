@@ -4,12 +4,6 @@ public struct MachineResources: Sendable, Equatable {
   public let cpus: Int
   public let memoryGiB: Double
   public let diskGiB: Int
-
-  init(cpus: Int, memoryGiB: Double, diskGiB: Int) {
-    self.cpus = cpus
-    self.memoryGiB = memoryGiB
-    self.diskGiB = diskGiB
-  }
 }
 
 public struct MachineMount: Sendable, Hashable, Codable {
@@ -31,16 +25,6 @@ public struct MachineCreateSpec: Sendable, Equatable {
   public let template: MachineTemplate
   public let resources: MachineResources
   public let mounts: [MachineMount]
-
-  init(
-    name: MachineName, template: MachineTemplate, resources: MachineResources,
-    mounts: [MachineMount]
-  ) {
-    self.name = name
-    self.template = template
-    self.resources = resources
-    self.mounts = mounts
-  }
 }
 
 public struct MachineEditSpec: Sendable, Equatable {

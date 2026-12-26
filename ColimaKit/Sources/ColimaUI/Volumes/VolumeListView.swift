@@ -4,8 +4,9 @@ import SwiftUI
 public struct VolumeListView: View {
   private let store: VolumeStore
   private let controller: VMController
-  @State private var sortOrder = [KeyPathComparator(\VolumeRow.volume.name)]
+  @State private var sortOrder = [KeyPathComparator(\SizedVolume.row.volume.name)]
   @State private var selection: VolumeRow.ID?
+  @State private var searchText = ""
   @State private var pruneRequestResult: PruneRequestResult?
 
   /// - Parameters:
@@ -36,21 +37,23 @@ public struct VolumeListView: View {
         VStack(spacing: 0) {
           VolumePruneStatus(
             store: store, controller: controller, pruneRequestResult: pruneRequestResult)
-          if rows.isEmpty {
+          SearchedRows(rows: rows, searchText: searchText) {
+            table($0)
+          } empty: {
             ContentUnavailableView(
               LocalizedStringResource("No volumes", bundle: #bundle), systemImage: "externaldrive",
-              description: Text("Volumes you create appear here.", bundle: #bundle))
-          } else {
-            table(rows)
-            RemovalFailurePanel(
-              failures: rows.compactMap { row in
-                store.removalFailures[row.id].map { (name: row.id, message: $0) }
-              })
+              description: Text("Volumes you create appear here.", bundle: #bundle)
+            )
           }
+          RemovalFailurePanel(
+            failures: rows.compactMap { row in
+              store.removalFailures[row.id].map { (name: row.id, message: $0) }
+            })
         }
       }
     }
     .navigationTitle(LocalizedStringResource("Volumes", bundle: #bundle))
+    .listSearch($searchText, prompt: LocalizedStringResource("Search volumes", bundle: #bundle))
     .toolbar { toolbarContent }
     .task(id: controller.dockerAvailability) { await store.refresh() }
     .onChange(of: controller.dockerAvailability) { pruneRequestResult = nil }
@@ -86,8 +89,10 @@ public struct VolumeListView: View {
 
   private var selectedRow: VolumeRow? {
     guard let selection else { return nil }
-    return store.volumes.value?.first { $0.id == selection }
+    return store.volumes.value?.matching(query).first { $0.id == selection }
   }
+
+  private var query: SearchQuery { SearchQuery(searchText) }
 
   /// Same caveat as `NetworkListView.requestPrune`: `.nothingToPrune` also covers VM not ready, a running prune and
   /// unreadable candidates.
@@ -101,24 +106,27 @@ public struct VolumeListView: View {
   // MARK: Table
 
   private func table(_ rows: [VolumeRow]) -> some View {
-    let sorted = rows.sorted(using: sortOrder + [KeyPathComparator(\VolumeRow.id)])
+    let sorted = rows.map { SizedVolume(row: $0, size: store.sizes[$0.id]) }
+      .sorted(using: sortOrder + [KeyPathComparator(\SizedVolume.id)])
     return Table(sorted, selection: $selection, sortOrder: $sortOrder) {
-      TableColumn(LocalizedStringResource("Name", bundle: #bundle), value: \.volume.name) { row in
-        nameCell(row)
+      TableColumn(LocalizedStringResource("Name", bundle: #bundle), value: \.row.volume.name) {
+        nameCell($0.row)
       }
       .width(min: 160, ideal: 260)
-      TableColumn(LocalizedStringResource("Driver", bundle: #bundle), value: \.volume.driver) {
-        row in
-        Text(verbatim: row.volume.driver)
+      TableColumn(LocalizedStringResource("Driver", bundle: #bundle), value: \.row.volume.driver) {
+        Text(verbatim: $0.row.volume.driver)
       }
       .width(min: 60, ideal: 80)
+      TableColumn(LocalizedStringResource("Size", bundle: #bundle), value: \.sortSize) {
+        sizeCell($0)
+      }
+      .width(min: 70, ideal: 90)
       TableColumn(LocalizedStringResource("Created", bundle: #bundle), value: \.sortCreatedAt) {
-        row in
-        creationDate(row)
+        creationDate($0.row)
       }
       .width(min: 120, ideal: 150)
-      TableColumn(LocalizedStringResource("In use", bundle: #bundle), value: \.sortUsage) { row in
-        if row.isInUse {
+      TableColumn(LocalizedStringResource("In use", bundle: #bundle), value: \.sortUsage) {
+        if $0.row.isInUse {
           TagBadge(title: LocalizedStringResource("In use", bundle: #bundle), tint: .green)
         } else {
           Text("Unused", bundle: #bundle).foregroundStyle(.secondary)
@@ -161,6 +169,17 @@ public struct VolumeListView: View {
   }
 
   @ViewBuilder
+  private func sizeCell(_ item: SizedVolume) -> some View {
+    if let bytes = item.size?.bytes {
+      Text(bytes, format: .byteCount(style: .file)).monospacedDigit()
+    } else {
+      Text(verbatim: "—")
+        .foregroundStyle(.secondary)
+        .accessibilityLabel(LocalizedStringResource("Size unknown", bundle: #bundle))
+    }
+  }
+
+  @ViewBuilder
   private func creationDate(_ row: VolumeRow) -> some View {
     if let date = row.volume.createdAt {
       Text(date, format: Date.FormatStyle(date: .abbreviated, time: .shortened))
@@ -173,7 +192,13 @@ public struct VolumeListView: View {
   }
 }
 
-extension VolumeRow {
-  fileprivate var sortCreatedAt: Date { volume.createdAt ?? .distantPast }
-  fileprivate var sortUsage: Int { isInUse ? 1 : 0 }
+/// The engine reports sizes in a separate answer, and a table column can sort only by a property of its row.
+private struct SizedVolume: Identifiable {
+  let row: VolumeRow
+  let size: VolumeSize?
+
+  var id: VolumeRow.ID { row.id }
+  var sortSize: Int64 { size?.bytes ?? -1 }
+  var sortCreatedAt: Date { row.volume.createdAt ?? .distantPast }
+  var sortUsage: Int { row.isInUse ? 1 : 0 }
 }

@@ -46,7 +46,7 @@ struct MachineResourceSliders: View {
   }
 
   /// Never coarser than 10 GiB, so the 10 GiB default and its multiples stay reachable on a large volume.
-  static func diskStep(spanning range: ClosedRange<Int>) -> Int {
+  nonisolated static func diskStep(spanning range: ClosedRange<Int>) -> Int {
     min(sliderStep(spanning: range), 10)
   }
 

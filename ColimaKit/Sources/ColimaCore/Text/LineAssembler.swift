@@ -9,14 +9,18 @@ public struct LineAssembler: Sendable {
 
   /// A single CR before the LF is dropped (TTY output).
   public mutating func append(_ data: Data) -> [String] {
-    var lines: [String] = []
+    append(data) { String(decoding: $0, as: UTF8.self) }
+  }
+
+  mutating func append<Line>(_ data: Data, decode: ([UInt8]) -> Line) -> [Line] {
+    var lines: [Line] = []
     for byte in data {
       guard byte == 0x0A else {
         buffer.append(byte)
         continue
       }
       if buffer.last == 0x0D { buffer.removeLast() }
-      lines.append(String(decoding: buffer, as: UTF8.self))
+      lines.append(decode(buffer))
       buffer.removeAll(keepingCapacity: true)
     }
     return lines
@@ -24,18 +28,22 @@ public struct LineAssembler: Sendable {
 
   /// Excludes a trailing CR (the LF may still follow) and an incomplete multibyte sequence, so the text
   /// never contains a replacement character the next chunk would have resolved.
-  public var pending: String {
+  var pendingBytes: ArraySlice<UInt8> {
     var end = buffer.count
     if buffer.last == 0x0D { end -= 1 }
     end -= Self.incompleteSuffixLength(of: buffer[..<end])
-    return String(decoding: buffer[..<end], as: UTF8.self)
+    return buffer[..<end]
   }
 
   public mutating func finish() -> String? {
+    finishBytes().map { String(decoding: $0, as: UTF8.self) }
+  }
+
+  mutating func finishBytes() -> [UInt8]? {
     guard !buffer.isEmpty else { return nil }
     if buffer.last == 0x0D { buffer.removeLast() }
     defer { buffer.removeAll() }
-    return String(decoding: buffer, as: UTF8.self)
+    return buffer
   }
 
   private static func incompleteSuffixLength(of bytes: ArraySlice<UInt8>) -> Int {

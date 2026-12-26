@@ -30,9 +30,10 @@ private func errorReply(_ status: Int, _ message: String) -> ScriptedBehavior {
 
 private func withClient<T: Sendable>(
   _ server: TestUnixHTTPServer,
+  timeouts: DockerHTTPTransport.Timeouts = shortTimeouts,
   _ body: (DockerEngineClient) async throws -> T
 ) async throws -> T {
-  let client = DockerEngineClient(socketPath: server.socketPath, timeouts: shortTimeouts)
+  let client = DockerEngineClient(socketPath: server.socketPath, timeouts: timeouts)
   do {
     let value = try await body(client)
     await client.shutdown()
@@ -133,6 +134,95 @@ private func failure<T>(_ operation: () async throws -> T) async -> DockerError?
     #expect(error == .api(status: 404, message: "No such image: gone:latest"))
   }
 
+  @Test func asksTheEngineWhichImagesAreDangling() async throws {
+    let server = try TestUnixHTTPServer.start()
+    defer { server.stop() }
+    server.script(jsonReply(try wireFixture("docker-images-list.json")))
+
+    let ids = try await withClient(server) { try await $0.danglingImageIDs() }
+
+    #expect(server.requests.first?.queryItems == ["filters": #"{"dangling":["true"]}"#])
+    #expect(ids.count == 1)
+  }
+
+  // MARK: Disk usage
+
+  @Test func diskUsageReadsEachKindAndTreatsAnOmittedFigureAsZero() async throws {
+    let server = try TestUnixHTTPServer.start()
+    defer { server.stop() }
+    server.script(
+      jsonReply(
+        """
+        {"ImageUsage":{"ActiveCount":12,"TotalCount":12,"TotalSize":8080164405},
+         "ContainerUsage":{"Reclaimable":35876864,"TotalCount":13,"TotalSize":1416933376},
+         "VolumeUsage":{"TotalSize":631368557},
+         "BuildCacheUsage":{"Reclaimable":2026742738,"TotalSize":2647907717},"LayersSize":1}
+        """))
+
+    let usage = try await withClient(server) { try await $0.diskUsage() }
+
+    #expect(server.requests.first?.path == "/v1.54/system/df")
+    #expect(usage.images == .init(totalBytes: 8_080_164_405, reclaimableBytes: 0))
+    #expect(usage.containers == .init(totalBytes: 1_416_933_376, reclaimableBytes: 35_876_864))
+    #expect(usage.volumes == .init(totalBytes: 631_368_557, reclaimableBytes: 0))
+    #expect(usage.buildCache == .init(totalBytes: 2_647_907_717, reclaimableBytes: 2_026_742_738))
+  }
+
+  @Test func imageDiskUsageAsksOnlyForImages() async throws {
+    let server = try TestUnixHTTPServer.start()
+    defer { server.stop() }
+    server.script(jsonReply(#"{"ImageUsage":{"TotalSize":8080164405},"LayersSize":1}"#))
+
+    let usage = try await withClient(server) { try await $0.imageDiskUsage() }
+
+    #expect(server.requests.first?.path == "/v1.54/system/df")
+    #expect(server.requests.first?.queryItems == ["type": "image"])
+    #expect(usage == .init(totalBytes: 8_080_164_405, reclaimableBytes: 0))
+  }
+
+  @Test func pruningTheBuildCacheReturnsTheReclaimedBytes() async throws {
+    let server = try TestUnixHTTPServer.start()
+    defer { server.stop() }
+    server.script(jsonReply(#"{"CachesDeleted":["a"],"SpaceReclaimed":4096}"#))
+
+    let bytes = try await withClient(server) { try await $0.pruneBuildCache() }
+
+    let request = try #require(server.requests.first)
+    #expect(request.method == "POST")
+    #expect(request.path == "/v1.54/build/prune")
+    #expect(request.queryItems == ["all": "true"])
+    #expect(bytes == 4096)
+  }
+
+  @Test func diskUsageAndBuildCachePruneOutlastTheOrdinaryDeadlines() async throws {
+    let server = try TestUnixHTTPServer.start()
+    defer { server.stop() }
+    server.script(
+      .reply(
+        ScriptedReply(
+          body: Array(#"{"SpaceReclaimed":4096}"#.utf8), delay: .milliseconds(400))))
+    let client = DockerEngineClient(
+      socketPath: server.socketPath,
+      timeouts: DockerHTTPTransport.Timeouts(
+        read: .milliseconds(100), mutate: .milliseconds(100), logHead: .milliseconds(100),
+        measure: .seconds(5), prune: .seconds(5)))
+
+    #expect(await failure { try await client.diskUsage() } == nil)
+    #expect(await failure { try await client.imageDiskUsage() } == nil)
+    #expect(await failure { try await client.pruneBuildCache() } == nil)
+    await client.shutdown()
+  }
+
+  @Test func aRefusedBuildCachePruneIsAnError() async throws {
+    let server = try TestUnixHTTPServer.start()
+    defer { server.stop() }
+    server.script(errorReply(500, "prune failed"))
+    let error = try await withClient(server) { client in
+      await failure { try await client.pruneBuildCache() }
+    }
+    #expect(error == .api(status: 500, message: "prune failed"))
+  }
+
   // MARK: Volumes
 
   @Test func listsAllVolumesWithoutAFilter() async throws {
@@ -191,7 +281,7 @@ private func failure<T>(_ operation: () async throws -> T) async -> DockerError?
         ]}}
         """))
 
-    let sizes = try await withClient(server) { try await $0.volumeSizes() }
+    let sizes = try await withClient(server) { try await $0.volumeSizes(quickly: false) }
 
     let request = try #require(server.requests.first)
     #expect(request.method == "GET")
@@ -205,10 +295,31 @@ private func failure<T>(_ operation: () async throws -> T) async -> DockerError?
     defer { server.stop() }
     server.script(jsonReply(try wireFixture("docker-system-df-volume-verbose.json")))
 
-    let sizes = try await withClient(server) { try await $0.volumeSizes() }
+    let sizes = try await withClient(server) { try await $0.volumeSizes(quickly: false) }
 
     #expect(sizes.count == 5)
     #expect(sizes["cgprobe-vol-unref"] == .bytes(0))
+  }
+
+  @Test func onlyAQuickSizeRequestGivesUpAtTheReadDeadline() async throws {
+    let server = try TestUnixHTTPServer.start()
+    defer { server.stop() }
+    server.script(
+      .reply(
+        ScriptedReply(
+          status: 200, headers: ["Content-Type": "application/json"],
+          body: Array(#"{"VolumeUsage":{"Items":[]}}"#.utf8), delay: .milliseconds(700))))
+    let timeouts = DockerHTTPTransport.Timeouts(
+      read: .milliseconds(200), mutate: .milliseconds(200), logHead: .milliseconds(200),
+      measure: .seconds(5))
+
+    let (quick, patient) = try await withClient(server, timeouts: timeouts) { client in
+      let quick = await failure { try await client.volumeSizes(quickly: true) }
+      return (quick, try await client.volumeSizes(quickly: false))
+    }
+
+    #expect(quick == .timedOut)
+    #expect(patient.isEmpty)
   }
 
   @Test func undecodableSystemDfBodyIsAnUnexpectedResponse() async throws {
@@ -217,7 +328,7 @@ private func failure<T>(_ operation: () async throws -> T) async -> DockerError?
     server.script(jsonReply("[]"))
 
     let error = try await withClient(server) { client in
-      await failure { try await client.volumeSizes() }
+      await failure { try await client.volumeSizes(quickly: false) }
     }
 
     guard case .unexpectedResponse = error else {

@@ -19,12 +19,21 @@ enum ShellCommandScript {
   static func body(limactlPath: String, limaHome: String, instanceName: String, workdir: String?)
     -> String
   {
+    let command = shellCommand(
+      limactlPath: limactlPath, instanceName: instanceName, workdir: workdir)
+    return body(
+      """
+      export LIMA_HOME=\(quote(limaHome))
+      exec \(command)
+      """)
+  }
+
+  static func body(_ commands: String) -> String {
     """
     #!/bin/sh
     rm -f -- "$0"
     export PATH=\(quote(ChildEnvironment.path))
-    export LIMA_HOME=\(quote(limaHome))
-    exec \(shellCommand(limactlPath: limactlPath, instanceName: instanceName, workdir: workdir))
+    \(commands)
 
     """
   }

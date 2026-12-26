@@ -4,13 +4,15 @@ extension MachineController {
   // MARK: Start
 
   @discardableResult
-  public func requestStart(_ name: MachineName) -> MachineRequestOutcome {
+  public func requestStart(_ name: MachineName, from origin: ConfirmationOrigin = .window)
+    -> MachineRequestOutcome
+  {
     guard operations[name.key] == nil else { return .busy }
     guard canStart(name), let target = idleMachine(name) else { return .notApplicable }
     guard let warning = memoryWarning(starting: target) else { return performStart(name) }
     pendingConfirmation = ConfirmationRequest(
       intent: .startMachine(name, warning: warning),
-      origin: .window,
+      origin: origin,
       title: String(localized: "Start the machine “\(name.rawValue)”?", bundle: #bundle),
       message: String(
         localized:

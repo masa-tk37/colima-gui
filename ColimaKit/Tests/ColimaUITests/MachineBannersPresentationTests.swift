@@ -84,7 +84,7 @@ struct MachineBannersPresentationTests {
   }
 
   @Test func aFailureWithNoToolTextShowsNoDetail() {
-    let failure = ShellLaunchFailure(machine: Data.running, error: .failed(detail: ""))
+    let failure = ShellLaunchFailure(target: .machine(Data.running), error: .failed(detail: ""))
     #expect(ShellFailureBanner(failure).detail == nil)
   }
 
@@ -184,5 +184,17 @@ struct MachineBannersPresentationTests {
     let controller = await MachineControllerPreviews.make(.earlierSession).controller
     #expect(controller.pendingConfirmation == nil)
     #expect(controller.notice == nil)
+  }
+
+  @Test func aContainerShellFailureNamesTheContainerAndStaysOffTheMachinesScreen() async throws {
+    let scene = await TerminalModelPreviews.make(.available)
+    scene.launcher.configure { $0.openShell = .failure(.automationDenied) }
+    await scene.model.openShell(
+      in: ContainerSummary(
+        id: ContainerID(rawValue: String(repeating: "ab", count: 32)), name: "web", image: "nginx",
+        state: .running, ports: [], labels: [:], networkNames: []))
+    let failure = try #require(scene.model.containerShellFailure)
+    #expect(ShellFailureBanner(failure).title.contains("web"))
+    #expect(scene.model.machineShellFailure == nil)
   }
 }

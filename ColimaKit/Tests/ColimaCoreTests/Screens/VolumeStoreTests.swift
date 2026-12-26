@@ -74,7 +74,46 @@ struct VolumeStoreTests {
     #expect(rows.map(\.isInUse) == [true, false, true])
     #expect(rows[0].volume.driver == "local")
     #expect(rows[2].volume.isAnonymous)
-    #expect(harness.engine.calls == [listAll, listDangling])
+    #expect(harness.engine.calls == [listAll, listDangling, .volumeSizes(quickly: false)])
+  }
+
+  @Test func sizesArriveWithTheListAndTheirFailureNeverHidesIt() async {
+    let harness = Harness(all: [volume("data")], unused: [], sizes: ["data": .bytes(300)])
+    await harness.makeReady()
+
+    await harness.store.refresh()
+    #expect(harness.store.sizes == ["data": .bytes(300)])
+
+    harness.engine.configure { $0.volumeSizes = .failure(.timedOut) }
+    await harness.store.refresh()
+    #expect(harness.store.sizes == [:])
+    #expect(harness.store.volumes.value?.count == 1)
+    #expect(harness.store.volumes.error == nil)
+  }
+
+  @Test func aSlowSizeMeasurementNeverReplacesANewerOne() async {
+    let harness = Harness(all: [volume("data")], unused: [])
+    await harness.makeReady()
+    let gate = ArrivalGate()
+    harness.engine.configure {
+      $0.beforeReturn = { call in
+        if call == .volumeSizes(quickly: false) { await gate.pass() }
+      }
+    }
+    let slow = Task { await harness.store.refresh() }
+    await gate.waitForArrivals(1)
+    harness.engine.configure {
+      $0.beforeReturn = nil
+      $0.volumeSizes = .success(["data": .bytes(300)])
+    }
+    await harness.store.refresh()
+    #expect(harness.store.sizes == ["data": .bytes(300)])
+
+    harness.engine.configure { $0.volumeSizes = .failure(.timedOut) }
+    gate.open()
+    await slow.value
+
+    #expect(harness.store.sizes == ["data": .bytes(300)])
   }
 
   @Test func nothingIsFetchedOrRequestedWhileDockerIsNotReady() async {
@@ -115,7 +154,7 @@ struct VolumeStoreTests {
     await harness.store.refresh()
     try await Task.sleep(for: .milliseconds(100))
 
-    #expect(harness.engine.calls == [listAll, listDangling])
+    #expect(harness.engine.calls == [listAll, listDangling, .volumeSizes(quickly: false)])
   }
 
   // MARK: Delete
@@ -153,7 +192,10 @@ struct VolumeStoreTests {
     #expect(outcome == .started)
     #expect(again == .notPending)
     #expect(harness.store.pendingConfirmation == nil)
-    #expect(harness.engine.calls == [.removeVolume("data"), listAll, listDangling])
+    #expect(
+      harness.engine.calls == [
+        .removeVolume("data"), listAll, listDangling, .volumeSizes(quickly: false),
+      ])
     #expect(harness.store.removing.isEmpty)
     #expect(harness.store.removalFailures.isEmpty)
   }
@@ -312,7 +354,7 @@ struct VolumeStoreTests {
     let estimate = ByteCountFormatter.string(fromByteCount: 3_500_000, countStyle: .file)
     #expect(request.message.contains(estimate))
     #expect(request.message.contains("excluding volumes of unknown size: 1"))
-    #expect(harness.engine.calls == [listDangling, .volumeSizes])
+    #expect(harness.engine.calls == [listDangling, .volumeSizes(quickly: true)])
     #expect(harness.removeCalls.isEmpty)
   }
 
@@ -401,7 +443,8 @@ struct VolumeStoreTests {
     #expect(harness.store.pendingConfirmation == nil)
     #expect(harness.store.removing.isEmpty)
     #expect(!harness.store.isPruning)
-    #expect(harness.engine.calls.suffix(2) == [listAll, listDangling])
+    #expect(
+      harness.engine.calls.suffix(3) == [listAll, listDangling, .volumeSizes(quickly: false)])
   }
 
   @Test func aFailedCandidateIsReportedPerItemAndTheRestAreStillDeleted() async throws {

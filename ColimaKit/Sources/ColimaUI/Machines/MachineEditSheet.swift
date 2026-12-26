@@ -227,7 +227,9 @@ private struct MachineEditForm: View {
     let scenario: MachineEditSheetPreviewScenario
 
     var body: some View {
-      PreviewHost({ await scenario.make() }) { controller, name, form in
+      PreviewHost {
+        await scenario.make()
+      } content: { controller, name, form in
         MachineEditSheet(controller: controller, name: name, form: form)
       }
     }

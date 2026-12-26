@@ -107,5 +107,11 @@
     {
       state.withLock { $0.openShell }
     }
+
+    func openContainerShell(_ id: ShellSafeContainerID, in choice: TerminalChoice) async
+      -> Result<Void, ShellLaunchError>
+    {
+      state.withLock { $0.openShell }
+    }
   }
 #endif

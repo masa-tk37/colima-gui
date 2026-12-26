@@ -18,14 +18,32 @@
 
   private struct MenuPreview: View {
     let scenario: VMControllerPreviews.Scenario
+    var containers = ContainerStorePreviews.Scenario.listed
+    var machines = MachineControllerPreviews.Scenario.noMachines
+    var terminal = TerminalModelPreviews.Scenario.available
 
     var body: some View {
       PreviewHost {
-        await VMControllerPreviews.make(scenario)
+        MenuPreviewScene(
+          vm: await VMControllerPreviews.make(scenario),
+          containers: await ContainerStorePreviews.make(containers),
+          machines: await MachineControllerPreviews.make(machines),
+          terminal: await TerminalModelPreviews.make(terminal))
       } content: { scene in
-        MenuBarContentView(controller: scene.controller, openMainWindow: {})
+        MenuBarContentView(
+          controller: scene.vm.controller, containers: scene.containers.store,
+          slots: scene.containers.slots, machines: scene.machines.controller,
+          terminal: scene.terminal.model, openMainWindow: {})
       }
     }
+  }
+
+  @MainActor
+  private struct MenuPreviewScene {
+    let vm: VMControllerScene
+    let containers: ContainerStoreScene
+    let machines: MachineControllerScene
+    let terminal: TerminalModelScene
   }
 
   #Preview("Icon: running") {
@@ -46,6 +64,18 @@
 
   #Preview("Menu: running") {
     MenuPreview(scenario: .running)
+  }
+
+  #Preview("Menu: containers and machines") {
+    MenuPreview(scenario: .running, machines: .mixed)
+  }
+
+  #Preview("Menu: container operations in progress") {
+    MenuPreview(scenario: .running, containers: .operating)
+  }
+
+  #Preview("Menu: shell failed") {
+    MenuPreview(scenario: .running, machines: .mixed, terminal: .shellApplicationNotFound)
   }
 
   #Preview("Menu: stopped") {

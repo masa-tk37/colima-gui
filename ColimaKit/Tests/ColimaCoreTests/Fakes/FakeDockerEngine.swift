@@ -11,9 +11,13 @@ final class FakeDockerEngine: DockerEngine {
     case containerStats(ContainerID)
     case consumeLogs(id: ContainerID, tail: Int, follow: Bool)
     case listImages
+    case danglingImageIDs
     case removeImage(ImageReference)
+    case diskUsage
+    case imageDiskUsage
+    case pruneBuildCache
     case listVolumes(danglingOnly: Bool)
-    case volumeSizes
+    case volumeSizes(quickly: Bool)
     case removeVolume(String)
     case listNetworks(danglingOnly: Bool)
     case inspectNetwork(NetworkID)
@@ -37,7 +41,12 @@ final class FakeDockerEngine: DockerEngine {
     var afterLogChunk: (@Sendable (Int) async -> Void)?
 
     var images: Result<[ImageSummary], DockerError> = .success([])
+    var danglingImageIDs: Result<Set<String>, DockerError> = .success([])
     var imageRemovalFailures: [ImageReference: DockerError] = [:]
+    var diskUsage: Result<DiskUsage, DockerError> = .success(.sample)
+    /// Total bytes, consumed one per call; the last entry repeats.
+    var imageDiskUsage: [Result<Int64, DockerError>] = [.success(0)]
+    var buildCachePrune: Result<Int64, DockerError> = .success(0)
 
     var volumes: Result<[VolumeSummary], DockerError> = .success([])
     var danglingVolumes: Result<[VolumeSummary], DockerError> = .success([])
@@ -148,14 +157,32 @@ final class FakeDockerEngine: DockerEngine {
     try await respond(.removeImage(reference)) { Self.outcome($0.imageRemovalFailures[reference]) }
   }
 
+  func danglingImageIDs() async throws(DockerError) -> Set<String> {
+    try await respond(.danglingImageIDs) { $0.danglingImageIDs }
+  }
+
+  func diskUsage() async throws(DockerError) -> DiskUsage {
+    try await respond(.diskUsage) { $0.diskUsage }
+  }
+
+  func imageDiskUsage() async throws(DockerError) -> DiskUsage.Category {
+    let result = try await respond(.imageDiskUsage) { .success($0.imageDiskUsage[0]) }
+    configure { if $0.imageDiskUsage.count > 1 { $0.imageDiskUsage.removeFirst() } }
+    return .init(totalBytes: try result.get(), reclaimableBytes: 0)
+  }
+
+  func pruneBuildCache() async throws(DockerError) -> Int64 {
+    try await respond(.pruneBuildCache) { $0.buildCachePrune }
+  }
+
   func listVolumes(danglingOnly: Bool) async throws(DockerError) -> [VolumeSummary] {
     try await respond(.listVolumes(danglingOnly: danglingOnly)) {
       danglingOnly ? $0.danglingVolumes : $0.volumes
     }
   }
 
-  func volumeSizes() async throws(DockerError) -> [String: VolumeSize] {
-    try await respond(.volumeSizes) { $0.volumeSizes }
+  func volumeSizes(quickly: Bool) async throws(DockerError) -> [String: VolumeSize] {
+    try await respond(.volumeSizes(quickly: quickly)) { $0.volumeSizes }
   }
 
   func removeVolume(name: String) async throws(DockerError) {
@@ -195,4 +222,11 @@ final class FakeDockerEngine: DockerEngine {
       Self.outcome($0.disconnectFailures[key])
     }
   }
+}
+
+extension DiskUsage {
+  static let sample = {
+    let none = Category(totalBytes: 0, reclaimableBytes: 0)
+    return DiskUsage(images: none, containers: none, volumes: none, buildCache: none)
+  }()
 }

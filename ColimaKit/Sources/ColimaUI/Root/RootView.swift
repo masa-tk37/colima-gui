@@ -9,6 +9,7 @@ public struct RootView: View {
   private let usageMonitor: VMUsageMonitor
   private let containerStore: ContainerStore
   private let imageStore: ImageStore
+  private let diskUsage: DiskUsageStore
   private let volumeStore: VolumeStore
   private let networkStore: NetworkStore
   private let slots: ContainerOperationSlots
@@ -29,6 +30,7 @@ public struct RootView: View {
     usageMonitor: VMUsageMonitor,
     containerStore: ContainerStore,
     imageStore: ImageStore,
+    diskUsage: DiskUsageStore,
     volumeStore: VolumeStore,
     networkStore: NetworkStore,
     slots: ContainerOperationSlots,
@@ -43,6 +45,7 @@ public struct RootView: View {
     self.usageMonitor = usageMonitor
     self.containerStore = containerStore
     self.imageStore = imageStore
+    self.diskUsage = diskUsage
     self.volumeStore = volumeStore
     self.networkStore = networkStore
     self.slots = slots
@@ -101,7 +104,8 @@ public struct RootView: View {
   private var screen: some View {
     switch selection {
     case .overview:
-      VMOverviewView(controller: controller, usageMonitor: usageMonitor)
+      VMOverviewView(
+        controller: controller, usageMonitor: usageMonitor, diskUsage: diskUsage)
     case .settings:
       SettingsView(
         tab: $settingsTab, model: settingsModel, controller: controller, terminal: terminal,
@@ -117,24 +121,35 @@ public struct RootView: View {
     case .machines:
       MachineListView(
         controller: machineController, terminal: terminal,
-        openSettings: {
-          settingsTab = .app
-          selection = .settings
-        })
+        openSettings: openAppSettings)
     }
   }
 
-  /// The list stays mounted next to the detail because it runs the list monitor. Both sit in the window's
-  /// detail column, so the detail's title and toolbar items reach the window toolbar.
+  private func openAppSettings() {
+    settingsTab = .app
+    selection = .settings
+  }
+
+  private func openShell(in container: ContainerSummary) {
+    Task { await terminal.openShell(in: container) }
+  }
+
+  /// The list stays mounted next to the detail because it runs the list monitor.
   private var containers: some View {
-    HStack(spacing: 0) {
-      ContainerListView(
-        store: containerStore, controller: controller, slots: slots, selection: $selectedContainer
-      )
-      .frame(minWidth: 420, idealWidth: 480, maxWidth: 560)
-      Divider()
-      containerDetail
-        .frame(minWidth: 360, maxWidth: .infinity)
+    VStack(spacing: 0) {
+      if let failure = terminal.containerShellFailure.map(ShellFailureBanner.init) {
+        ShellFailureBannerView(banner: failure, openSettings: openAppSettings) {
+          terminal.dismissLaunchFailure()
+        }
+        .padding(.bottom, 12)
+      }
+      ContainerColumns {
+        ContainerListView(
+          store: containerStore, controller: controller, slots: slots,
+          selection: $selectedContainer, openShell: openShell)
+      } detail: {
+        containerDetail
+      }
     }
     .navigationTitle(LocalizedStringResource("Containers", bundle: #bundle))
   }

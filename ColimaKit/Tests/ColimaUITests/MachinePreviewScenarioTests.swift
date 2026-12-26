@@ -166,7 +166,7 @@ struct MachinePreviewScenarioTests {
     for (scenario, fixed) in expected {
       let failure = await TerminalModelPreviews.make(scenario).model.lastLaunchFailure
       #expect(failure?.error == fixed.error)
-      #expect(failure?.machine == fixed.machine)
+      #expect(failure?.target == fixed.target)
     }
   }
 

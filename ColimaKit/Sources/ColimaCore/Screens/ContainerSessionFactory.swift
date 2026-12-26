@@ -14,4 +14,8 @@ public final class ContainerSessionFactory {
   public func makeStatsSession(for container: ContainerID) -> StatsSession {
     StatsSession(engine: engine, container: container)
   }
+
+  public func makeInspection(for container: ContainerID) -> ContainerInspection {
+    ContainerInspection(engine: engine, container: container)
+  }
 }

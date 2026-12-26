@@ -18,4 +18,7 @@ public protocol TerminalLauncher: Sendable {
   /// `nil` leaves the starting directory to Lima.
   func openShell(for name: MachineName, workdir: String?, in choice: TerminalChoice) async
     -> Result<Void, ShellLaunchError>
+  /// Opens a shell inside a running container of the `default` VM.
+  func openContainerShell(_ id: ShellSafeContainerID, in choice: TerminalChoice) async
+    -> Result<Void, ShellLaunchError>
 }

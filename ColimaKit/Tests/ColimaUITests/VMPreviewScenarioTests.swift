@@ -247,6 +247,10 @@ struct EveryPreviewScenarioTests {
     for scenario in StatsSessionPreviews.Scenario.allCases {
       _ = await StatsSessionPreviews.make(scenario)
     }
+    let running = await VMControllerPreviews.make(.running)
+    for scenario in DiskUsageStorePreviews.Scenario.allCases {
+      _ = await DiskUsageStorePreviews.make(scenario, controller: running.controller)
+    }
     for scenario in ImageStorePreviews.Scenario.allCases {
       _ = await ImageStorePreviews.make(scenario)
     }

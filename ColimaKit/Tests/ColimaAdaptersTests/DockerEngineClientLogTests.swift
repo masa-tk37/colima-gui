@@ -82,7 +82,10 @@ private func feed(
     let request = try #require(server.requests.first)
     #expect(request.method == "GET")
     #expect(request.path == logsPath)
-    #expect(request.queryItems == ["stdout": "1", "stderr": "1", "tail": "500", "follow": "1"])
+    #expect(
+      request.queryItems == [
+        "stdout": "1", "stderr": "1", "timestamps": "1", "tail": "500", "follow": "1",
+      ])
   }
 
   @Test func aStoppedContainerIsReadWithoutFollowing() async throws {

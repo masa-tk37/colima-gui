@@ -6,11 +6,23 @@ public struct MenuBarContentView: View {
   @Environment(\.openWindow) private var openWindow
   // Closes the window-style MenuBarExtra panel, which stays open after a button press otherwise.
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.openURL) private var openURL
   private let controller: VMController
+  private let containers: ContainerStore
+  private let slots: ContainerOperationSlots
+  private let machines: MachineController
+  private let terminal: TerminalModel
   private let openMainWindow: () -> Void
 
-  public init(controller: VMController, openMainWindow: @escaping () -> Void) {
+  public init(
+    controller: VMController, containers: ContainerStore, slots: ContainerOperationSlots,
+    machines: MachineController, terminal: TerminalModel, openMainWindow: @escaping () -> Void
+  ) {
     self.controller = controller
+    self.containers = containers
+    self.slots = slots
+    self.machines = machines
+    self.terminal = terminal
     self.openMainWindow = openMainWindow
   }
 
@@ -37,6 +49,17 @@ public struct MenuBarContentView: View {
         abortControl
       }
       .padding(.vertical, 4)
+      if controller.isDockerReady {
+        Divider()
+        MenuBarContainersSection(store: containers, slots: slots) { url in
+          openURL(url)
+          dismiss()
+        }
+      }
+      if !machines.rows().isEmpty {
+        Divider()
+        MenuBarMachinesSection(controller: machines, terminal: terminal) { dismiss() }
+      }
       Divider()
       VStack(alignment: .leading, spacing: 0) {
         MenuRow(
@@ -59,7 +82,9 @@ public struct MenuBarContentView: View {
       }
       .padding(.vertical, 4)
     }
-    .frame(width: 300)
+    .frame(width: 320)
+    .task { await containers.monitor() }
+    .task { await machines.monitor() }
     .onAppear(perform: menuOpened)
     .onDisappear(perform: menuClosed)
   }
@@ -102,6 +127,9 @@ public struct MenuBarContentView: View {
   private func menuClosed() {
     if isMenuBarConfirmationPending {
       controller.dismissConfirmation()
+    }
+    if machines.pendingConfirmation?.isShown(on: .menuBar) == true {
+      machines.dismissConfirmation()
     }
   }
 }

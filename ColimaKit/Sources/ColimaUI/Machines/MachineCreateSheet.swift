@@ -199,7 +199,9 @@ struct MachineCreateSheet: View {
     let scenario: MachineCreateSheetPreviewScenario
 
     var body: some View {
-      PreviewHost({ await scenario.make() }) { controller, form in
+      PreviewHost {
+        await scenario.make()
+      } content: { controller, form in
         MachineCreateSheet(controller: controller, form: form)
       }
     }

@@ -6,6 +6,7 @@ public struct VMOverviewView: View {
 
   private let controller: VMController
   private let usageMonitor: VMUsageMonitor
+  private let diskUsage: DiskUsageStore
   @State private var retryRecreateResult: RecreateRequestResult?
   @State private var dismissedFailureID: VMOperationFailure.ID?
   @State private var isWide = true
@@ -13,11 +14,12 @@ public struct VMOverviewView: View {
   /// - Parameter retryRecreateResult: initial value of what `requestRetryRecreate()` returned, so a static preview
   ///   can show it.
   public init(
-    controller: VMController, usageMonitor: VMUsageMonitor,
+    controller: VMController, usageMonitor: VMUsageMonitor, diskUsage: DiskUsageStore,
     retryRecreateResult: RecreateRequestResult? = nil
   ) {
     self.controller = controller
     self.usageMonitor = usageMonitor
+    self.diskUsage = diskUsage
     _retryRecreateResult = State(initialValue: retryRecreateResult)
   }
 
@@ -57,10 +59,12 @@ public struct VMOverviewView: View {
             retry: requestRetryRecreate)
         }
         VMUsageCharts(monitor: usageMonitor, isSideBySide: isWide)
+        DiskUsageSection(store: diskUsage, isDockerReady: controller.isDockerReady)
       }
       .padding(20)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .task(id: availability) { await diskUsage.refresh() }
     .onGeometryChange(for: Bool.self) {
       $0.size.width >= Self.sideBySideMinWidth
     } action: {

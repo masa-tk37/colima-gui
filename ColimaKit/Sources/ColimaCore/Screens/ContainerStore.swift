@@ -33,6 +33,7 @@ public final class ContainerStore {
   @ObservationIgnored private let slots: ContainerOperationSlots
   @ObservationIgnored private let listing: ListRefresher<[ContainerSummary]>
   @ObservationIgnored private let poller = Poller(interval: ContainerStore.pollInterval)
+  @ObservationIgnored private let monitorSlot = MonitorSlot()
   @ObservationIgnored private let operations = OperationTracker()
 
   public init(engine: any DockerEngine, controller: VMController, slots: ContainerOperationSlots) {
@@ -48,6 +49,7 @@ public final class ContainerStore {
 
   // MARK: List
 
+  /// The window and the menu bar may both call this; only one of them polls at a time.
   public func monitor() async {
     await monitor(clock: ContinuousClock())
   }
@@ -56,7 +58,13 @@ public final class ContainerStore {
     clock: C,
     didCompleteRound: @escaping @Sendable () -> Void = {}
   ) async where C.Duration == Duration {
-    await poller.run(clock: clock, didCompleteRound: didCompleteRound) { [self] in await refresh() }
+    await monitorSlot.run {
+      await poller.run(clock: clock, didCompleteRound: didCompleteRound) { [self] in
+        await refresh()
+      }
+    } onJoin: {
+      await refresh()
+    }
   }
 
   /// Also what the network store calls after it changes which containers are connected.

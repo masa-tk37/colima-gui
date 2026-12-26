@@ -48,6 +48,7 @@ struct LogTailFollowing<Trigger: Equatable>: ViewModifier {
   /// Changes whenever the end of the log may have moved.
   let trigger: Trigger
   @State private var isUserScrolling = false
+  @State private var horizontalOffset: CGFloat = 0
 
   func body(content: Content) -> some View {
     content
@@ -55,7 +56,7 @@ struct LogTailFollowing<Trigger: Equatable>: ViewModifier {
       .overlay(alignment: .bottomTrailing) {
         LogJumpToEndButton(isVisible: !isPinnedToBottom) {
           isPinnedToBottom = true
-          position.scrollTo(edge: .bottom)
+          scrollToEnd()
         }
         .animation(.default, value: isPinnedToBottom)
       }
@@ -68,9 +69,24 @@ struct LogTailFollowing<Trigger: Equatable>: ViewModifier {
         guard isUserScrolling else { return }
         isPinnedToBottom = LogFollowRule.isPinned(was: isPinnedToBottom, from: old, to: new)
       }
-      .onChange(of: trigger, initial: true) {
-        if isPinnedToBottom { position.scrollTo(edge: .bottom) }
+      .onScrollGeometryChange(for: CGFloat.self) {
+        $0.contentOffset.x
+      } action: {
+        horizontalOffset = $1
       }
+      .onChange(of: trigger, initial: true) {
+        if isPinnedToBottom { scrollToEnd() }
+      }
+  }
+
+  /// Scrolling to an edge also returns to the start of the lines, so a log scrolled sideways gets a point past its end,
+  /// which the scroll view limits to the end.
+  private func scrollToEnd() {
+    if horizontalOffset > 0 {
+      position.scrollTo(x: horizontalOffset, y: 1e9)
+    } else {
+      position.scrollTo(edge: .bottom)
+    }
   }
 }
 

@@ -32,6 +32,14 @@ private func decodeInspect(_ json: String) throws -> ContainerInspectWire {
       .other(rawState: "exited"), .running,
     ])
 
+  #expect(
+    summaries.map(\.status?.text) == [
+      "Exited (0) 8 seconds ago", "Exited (0) 8 seconds ago", nil, "Exited (3) 8 seconds ago",
+      "Up 8 seconds",
+    ])
+  #expect(summaries.map(\.status?.exitCode) == [0, 0, nil, 3, nil])
+  #expect(summaries.allSatisfy { $0.health == nil })
+
   let running = try #require(summaries.last)
   #expect(
     running.id
@@ -61,6 +69,43 @@ private func decodeInspect(_ json: String) throws -> ContainerInspectWire {
   #expect(summary.ports.isEmpty)
   #expect(summary.labels.isEmpty)
   #expect(summary.networkNames.isEmpty)
+}
+
+@Test func theIPv4AndIPv6PublicationsOfOnePortCountOnce() throws {
+  let wires = try decodeList(
+    """
+    [{"Id":"abc","Image":"nginx","State":"running","Ports":[
+      {"IP":"0.0.0.0","PrivatePort":80,"PublicPort":8080,"Type":"tcp"},
+      {"IP":"::","PrivatePort":80,"PublicPort":8080,"Type":"tcp"},
+      {"IP":"127.0.0.1","PrivatePort":80,"PublicPort":8080,"Type":"tcp"}]}]
+    """)
+  #expect(wires[0].toDomain().ports.map(\.ip) == ["0.0.0.0", "127.0.0.1"])
+}
+
+@Test func listedHealthIsReadFromItsOwnField() throws {
+  let wires = try decodeList(
+    #"[{"Id":"a","Names":["/n"],"Image":"i","State":"running","Status":"Up 1 hour (healthy)","Health":{"Status":"healthy"}}]"#
+  )
+  let summary = wires[0].toDomain()
+  #expect(summary.health == .healthy)
+  #expect(summary.status?.text == "Up 1 hour")
+}
+
+@Test func aBindMountIsNamedByItsHostPathAndReadOnlyIsKept() throws {
+  let detail = try decodeInspect(
+    #"""
+    {"Id":"abc","State":{"Running":true},"Config":{"Tty":false,"Env":null,"WorkingDir":""},
+     "Mounts":[{"Type":"bind","Source":"/Users/me/app","Destination":"/app","RW":false}]}
+    """#
+  ).toDomain()
+
+  #expect(
+    detail.configuration
+      == ContainerConfiguration(
+        mounts: [
+          ContainerMount(
+            kind: "bind", source: "/Users/me/app", destination: "/app", isWritable: false)
+        ]))
 }
 
 @Test func containerNameStripsLeadingSlashAndPrefersOwnNameOverLinkAliases() throws {
@@ -100,7 +145,24 @@ private func decodeInspect(_ json: String) throws -> ContainerInspectWire {
       == ContainerDetail(
         id: ContainerID(
           rawValue: "470c6b6fea506f60cff9b49bac40df5976f883b2f20f869a996d27fe28a69c74"),
-        hasTTY: false, isRunning: true, networkNames: ["cgprobe-fx_default"]))
+        hasTTY: false, isRunning: true, networkNames: ["cgprobe-fx_default"],
+        configuration: ContainerConfiguration(
+          command: [
+            "sh", "-c",
+            "end=$(( $(date +%s) + 60 )); while [ $(date +%s) -lt $end ]; do :; done; sleep 600",
+          ],
+          workingDirectory: "/aws",
+          restartPolicy: ContainerRestartPolicy(name: "no", maximumRetryCount: 0),
+          mounts: [
+            ContainerMount(
+              kind: "volume", source: "cgprobe-vol-ref-running", destination: "/data",
+              isWritable: true)
+          ],
+          environment: [
+            EnvironmentVariable(
+              name: "PATH",
+              value: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+          ])))
 
   let exited = try JSONDecoder().decode(
     ContainerInspectWire.self, from: try wireFixture("docker-container-inspect-exited.json")

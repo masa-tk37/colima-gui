@@ -21,6 +21,7 @@ public struct TerminalShellLauncher: TerminalLauncher {
 
   private let locateApplication: @Sendable (String) -> URL?
   private let invocation: LimaInvocation
+  private let sshInvocation: ColimaSSHInvocation
   private let runner: ProcessRunner
   private let openPath: String
   private let osascriptPath: String
@@ -30,6 +31,7 @@ public struct TerminalShellLauncher: TerminalLauncher {
     self.init(
       locateApplication: locateApplication,
       invocation: LimaInvocation(),
+      sshInvocation: ColimaSSHInvocation(),
       runner: ProcessRunner(),
       openPath: "/usr/bin/open",
       osascriptPath: "/usr/bin/osascript",
@@ -39,10 +41,12 @@ public struct TerminalShellLauncher: TerminalLauncher {
 
   init(
     locateApplication: @escaping @Sendable (String) -> URL?, invocation: LimaInvocation,
-    runner: ProcessRunner, openPath: String, osascriptPath: String, temporaryDirectory: URL
+    sshInvocation: ColimaSSHInvocation, runner: ProcessRunner, openPath: String,
+    osascriptPath: String, temporaryDirectory: URL
   ) {
     self.locateApplication = locateApplication
     self.invocation = invocation
+    self.sshInvocation = sshInvocation
     self.runner = runner
     self.openPath = openPath
     self.osascriptPath = osascriptPath
@@ -83,29 +87,50 @@ public struct TerminalShellLauncher: TerminalLauncher {
       Void, ShellLaunchError
     >
   {
+    await open(
+      in: choice,
+      script: ShellCommandScript.body(
+        limactlPath: invocation.limactlPath, limaHome: invocation.limaHome,
+        instanceName: name.instanceName, workdir: workdir),
+      ghosttyCommand: Self.ghosttyCommand(
+        limactlPath: invocation.limactlPath, instanceName: name.instanceName, workdir: workdir))
+  }
+
+  public func openContainerShell(_ id: ShellSafeContainerID, in choice: TerminalChoice) async
+    -> Result<Void, ShellLaunchError>
+  {
+    let commands = ContainerShellCommand.keepingFailureVisible(
+      ContainerShellCommand.ssh(sshInvocation, container: id),
+      notice: String(
+        localized:
+          "The shell ended right away or lost its connection. Press Return to close this window.",
+        bundle: #bundle))
+    return await open(
+      in: choice, script: ShellCommandScript.body(commands),
+      ghosttyCommand: "/usr/bin/env sh -c " + ShellCommandScript.quote(commands))
+  }
+
+  private func open(in choice: TerminalChoice, script: String, ghosttyCommand: String) async
+    -> Result<Void, ShellLaunchError>
+  {
     guard await availability(of: choice) == .available else {
       return .failure(.applicationNotFound)
     }
-
     switch choice {
     case .terminal:
-      return await openScript(
-        for: name, workdir: workdir, openArguments: ["-b", Self.terminalIdentifier])
+      return await openScript(script, openArguments: ["-b", Self.terminalIdentifier])
     case .custom(let app):
-      return await openScript(for: name, workdir: workdir, openArguments: ["-a", app.path])
+      return await openScript(script, openArguments: ["-a", app.path])
     case .ghostty:
-      return await openGhostty(for: name, workdir: workdir)
+      return await openGhostty(ghosttyCommand)
     }
   }
 
-  private func openScript(for name: MachineName, workdir: String?, openArguments: [String]) async
+  private func openScript(_ body: String, openArguments: [String]) async
     -> Result<
       Void, ShellLaunchError
     >
   {
-    let body = ShellCommandScript.body(
-      limactlPath: invocation.limactlPath, limaHome: invocation.limaHome,
-      instanceName: name.instanceName, workdir: workdir)
     let file: URL
     do {
       file = try ShellCommandScript.write(body, in: temporaryDirectory)
@@ -130,12 +155,8 @@ public struct TerminalShellLauncher: TerminalLauncher {
         limactlPath: limactlPath, instanceName: instanceName, workdir: workdir)
   }
 
-  private func openGhostty(for name: MachineName, workdir: String?) async -> Result<
-    Void, ShellLaunchError
-  > {
+  private func openGhostty(_ command: String) async -> Result<Void, ShellLaunchError> {
     let scriptArguments = Self.ghosttyScript.flatMap { ["-e", $0] }
-    let command = Self.ghosttyCommand(
-      limactlPath: invocation.limactlPath, instanceName: name.instanceName, workdir: workdir)
     let values = [invocation.limaHome, command]
     let result = await run(osascriptPath, scriptArguments + values, tool: "osascript")
     if case .failure(.failed(let detail)) = result, detail.contains("-1743") {

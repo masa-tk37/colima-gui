@@ -87,3 +87,7 @@ public struct ImageRow: Sendable, Equatable, Identifiable {
     )
   }
 }
+
+extension ImageRow: SearchableRow {
+  public var searchableText: [String] { [repository, tag, imageID] }
+}

@@ -11,7 +11,7 @@
       PreviewHost({ await ContainerStorePreviews.make(scenario) }) { scene in
         ContainerListView(
           store: scene.store, controller: scene.controller, slots: scene.slots,
-          selection: $selection)
+          selection: $selection, openShell: { _ in })
       }
       .frame(width: width, height: 560)
     }
@@ -24,10 +24,12 @@
         List {
           ForEach(scene.store.groups.projects, id: \.name) { project in
             ComposeProjectSection(
-              project: project, outcome: scene.store.projectOutcomes[project.name],
+              project: project, visible: project.containers,
+              outcome: scene.store.projectOutcomes[project.name],
               operationFailures: scene.store.operationFailures, slots: scene.slots, notices: [:],
               actions: ContainerListActions(
-                perform: { _, _ in }, delete: { _ in }, performProject: { _, _ in }),
+                perform: { _, _ in }, delete: { _ in }, openShell: { _ in },
+                performProject: { _, _ in }),
               isExpanded: .constant(false))
           }
         }

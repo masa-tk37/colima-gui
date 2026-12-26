@@ -5,6 +5,7 @@ public struct NetworkListView: View {
   private let store: NetworkStore
   private let controller: VMController
   @State private var sortOrder = [KeyPathComparator(\NetworkSummary.name)]
+  @State private var searchText = ""
   @State private var showsCreateSheet = false
   @State private var pruneRequestResult: PruneRequestResult?
 
@@ -36,7 +37,9 @@ public struct NetworkListView: View {
         VStack(spacing: 0) {
           NetworkPruneStatus(
             store: store, controller: controller, pruneRequestResult: pruneRequestResult)
-          if rows.isEmpty {
+          SearchedRows(rows: rows, searchText: searchText) {
+            table($0)
+          } empty: {
             ContentUnavailableView {
               Label(LocalizedStringResource("No networks", bundle: #bundle), systemImage: "network")
             } description: {
@@ -46,13 +49,11 @@ public struct NetworkListView: View {
                 showsCreateSheet = true
               }
             }
-          } else {
-            table(rows)
-            RemovalFailurePanel(
-              failures: rows.compactMap { summary in
-                store.removalFailures[summary.id].map { (name: summary.name, message: $0) }
-              })
           }
+          RemovalFailurePanel(
+            failures: rows.compactMap { summary in
+              store.removalFailures[summary.id].map { (name: summary.name, message: $0) }
+            })
         }
       }
     }
@@ -65,6 +66,7 @@ public struct NetworkListView: View {
     }
     .sheet(isPresented: $showsCreateSheet) { NetworkCreateSheet(store: store) }
     .navigationTitle(LocalizedStringResource("Networks", bundle: #bundle))
+    .listSearch($searchText, prompt: LocalizedStringResource("Search networks", bundle: #bundle))
     .toolbar { toolbarContent }
     // A `store.monitor()` round does nothing until Docker is ready.
     .task { await store.monitor() }

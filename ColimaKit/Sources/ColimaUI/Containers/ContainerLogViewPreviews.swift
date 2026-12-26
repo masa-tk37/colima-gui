@@ -9,8 +9,11 @@
     var body: some View {
       PreviewHost({ await LogSessionPreviews.make(scenario) }) { scene in
         NavigationStack {
-          ContainerLogView(session: scene.session, isPinnedToBottom: isPinnedToBottom)
-            .navigationTitle(scene.container.name)
+          ContainerLogView(
+            session: scene.session, containerName: scene.container.name,
+            isPinnedToBottom: isPinnedToBottom
+          )
+          .navigationTitle(scene.container.name)
         }
       }
       .frame(width: 720, height: 480)

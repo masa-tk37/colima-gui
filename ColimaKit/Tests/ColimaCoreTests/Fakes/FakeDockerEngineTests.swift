@@ -32,7 +32,7 @@ private func cancelledResult<T: Sendable>(
   #expect(try await engine.listContainers().isEmpty)
   #expect(try await engine.listImages().isEmpty)
   #expect(try await engine.listVolumes(danglingOnly: false).isEmpty)
-  #expect(try await engine.volumeSizes().isEmpty)
+  #expect(try await engine.volumeSizes(quickly: true).isEmpty)
   #expect(try await engine.listNetworks(danglingOnly: true).isEmpty)
 }
 
@@ -53,7 +53,7 @@ private func cancelledResult<T: Sendable>(
   _ = try await engine.listImages()
   try await engine.removeImage(tag)
   _ = try await engine.listVolumes(danglingOnly: true)
-  _ = try await engine.volumeSizes()
+  _ = try await engine.volumeSizes(quickly: true)
   try await engine.removeVolume(name: "data")
   _ = try await engine.listNetworks(danglingOnly: false)
   _ = try? await engine.inspectNetwork(id: netA)
@@ -73,7 +73,7 @@ private func cancelledResult<T: Sendable>(
       .listImages,
       .removeImage(tag),
       .listVolumes(danglingOnly: true),
-      .volumeSizes,
+      .volumeSizes(quickly: true),
       .removeVolume("data"),
       .listNetworks(danglingOnly: false),
       .inspectNetwork(netA),

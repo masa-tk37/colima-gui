@@ -11,6 +11,7 @@ final class AppAssembly {
   let usageMonitor: VMUsageMonitor
   let containerStore: ContainerStore
   let imageStore: ImageStore
+  let diskUsage: DiskUsageStore
   let volumeStore: VolumeStore
   let networkStore: NetworkStore
   let slots: ContainerOperationSlots
@@ -52,6 +53,7 @@ final class AppAssembly {
     usageMonitor = VMUsageMonitor(controller: vmController, cli: cli)
     self.containerStore = containerStore
     imageStore = ImageStore(engine: engine, controller: vmController)
+    diskUsage = DiskUsageStore(engine: engine, controller: vmController)
     volumeStore = VolumeStore(engine: engine, controller: vmController)
     networkStore = NetworkStore(
       engine: engine,
