@@ -43,6 +43,11 @@ make format   # swift format with .swift-format
 
 Live tests against a real Colima and Docker socket run only with `COLIMA_GUI_LIVE_TESTS=1`.
 
+### Dependency Updates
+
+Dependabot checks the direct Swift dependencies and GitHub Actions weekly. Transitive Swift dependencies get pull requests only for security fixes.
+CI builds the app and runs the tests on every pull request, then merges Dependabot's minor and patch updates. Merge major updates by hand.
+
 ## Tech Stack
 
 - **UI**: SwiftUI + Swift Charts + `MenuBarExtra` (Swift 6, strict concurrency)

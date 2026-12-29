@@ -1,0 +1,177 @@
+name: CI
+
+on: pull_request
+
+permissions:
+  contents: read
+
+env:
+  PACKAGE_RESOLVED: ColimaKit/Package.resolved
+  XCODE_RESOLVED: ColimaGUI.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+
+jobs:
+  check:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    # Not at workflow level, where a new push could cancel dependabot-merge between its push and its merge.
+    concurrency:
+      group: check-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sync Xcode's Package.resolved
+        if: github.event.pull_request.user.login == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/swift/')
+        run: ColimaKit/Scripts/sync-package-resolved.sh
+
+      - name: Check that both Package.resolved files pin the same versions
+        run: |
+          if ! diff <(jq -S .pins "$PACKAGE_RESOLVED") <(jq -S .pins "$XCODE_RESOLVED"); then
+            echo "::error::$PACKAGE_RESOLVED and $XCODE_RESOLVED pin different versions; run ColimaKit/Scripts/sync-package-resolved.sh"
+            exit 1
+          fi
+
+      - name: Build the app
+        run: >-
+          xcodebuild -project ColimaGUI.xcodeproj -scheme ColimaGUI -configuration Debug
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO build
+
+      # The runner's macOS is older than the deployment target and cannot load test bundles built for it.
+      # Remove this step once https://github.com/actions/runner-images/issues/15597 is resolved.
+      - name: Match the package's deployment target to the runner
+        run: |
+          os=$(sw_vers -productVersion | cut -d. -f1,2)
+          sed -i '' "s/\.macOS(\"[0-9.]*\")/.macOS(\"$os\")/" ColimaKit/Package.swift
+          grep -F ".macOS(\"$os\")" ColimaKit/Package.swift
+
+      - name: Test
+        working-directory: ColimaKit
+        run: swift test --force-resolved-versions
+
+  # `needs` gates the merge: main has no branch protection to enforce the check.
+  dependabot-merge:
+    needs: check
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      BASE_REF: ${{ github.base_ref }}
+      HEAD_REF: ${{ github.head_ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+    steps:
+      - name: Fetch Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@v3
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Check the changed files
+        id: files
+        env:
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+        run: |
+          case "$ECOSYSTEM" in
+            swift) allowed="^(ColimaKit/Package\.swift|$PACKAGE_RESOLVED|$XCODE_RESOLVED)$" ;;
+            github_actions) allowed='^\.github/workflows/' ;;
+            *)
+              echo "::notice::Skipped: unexpected ecosystem '$ECOSYSTEM'"
+              exit 0
+              ;;
+          esac
+          files=$(git diff --name-only "origin/$BASE_REF...$HEAD_SHA")
+          if [ -z "$files" ] || unexpected=$(grep -Ev "$allowed" <<<"$files"); then
+            echo "::notice::Skipped: unexpected changes: ${unexpected:-none at all}"
+            exit 0
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Sync Xcode's Package.resolved
+        id: sync
+        if: steps.files.outputs.ok == 'true'
+        run: |
+          # The PR cannot have changed this script: the previous step refuses such PRs.
+          ColimaKit/Scripts/sync-package-resolved.sh
+          if ! git diff --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            # The fixed date gives a rerun the same SHA as the attempt that pushed the commit.
+            date=$(git show -s --format=%cI HEAD)
+            # The tag lets Dependabot keep rebasing the branch over this commit.
+            GIT_AUTHOR_DATE=$date GIT_COMMITTER_DATE=$date \
+              git commit --quiet -a -m "chore(deps): sync Xcode's Package.resolved [dependabot skip]"
+          fi
+
+          sha=$(git rev-parse HEAD)
+          remote=$(git ls-remote origin "refs/heads/$HEAD_REF" | cut -f1)
+          case "$remote" in
+            "$sha") ;;
+            "$HEAD_SHA") git push origin "HEAD:refs/heads/$HEAD_REF" ;;
+            *)
+              echo "::notice::Skipped: the branch moved or was deleted; a run for the new head handles the merge"
+              exit 0
+              ;;
+          esac
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Merge minor and patch updates
+        if: steps.sync.outputs.sha != ''
+        env:
+          MERGE_SHA: ${{ steps.sync.outputs.sha }}
+          DEPS: ${{ steps.meta.outputs.updated-dependencies-json }}
+        run: |
+          # Not the aggregate update-type output: it ignores unclassified entries.
+          if ! jq -e 'length > 0 and all(.[]; .updateType | IN("version-update:semver-minor", "version-update:semver-patch"))' <<<"$DEPS" >/dev/null; then
+            echo "::notice::Skipped: not every dependency is a minor or patch update: $(jq -r 'map("\(.dependencyName) (\(.updateType))") | join(", ")' <<<"$DEPS")"
+            exit 0
+          fi
+
+          mergeable=unknown
+          for attempt in 1 2 3 4 5 6 7; do
+            sleep $(( (attempt - 1) * 10 ))
+            if ! info=$(gh api "repos/$REPO/pulls/$PR_NUMBER" \
+              --jq '"\(.merged) \(.state) \(.head.sha) \(.mergeable)"'); then
+              continue
+            fi
+            read -r merged state head mergeable <<<"$info"
+            if [ "$merged" = true ] || [ "$state" = closed ]; then
+              echo "PR is already merged or closed"
+              exit 0
+            fi
+            case "$head" in
+              "$MERGE_SHA") ;;
+              # The API can still report the old head right after the sync push.
+              "$HEAD_SHA")
+                mergeable=unknown
+                continue
+                ;;
+              *)
+                echo "::notice::Head moved; the run for the new head handles the merge"
+                exit 0
+                ;;
+            esac
+            if [ "$attempt" -lt 7 ] && [ "$mergeable" = true ] &&
+              gh api -X PUT "repos/$REPO/pulls/$PR_NUMBER/merge" \
+                -f merge_method=squash -f sha="$MERGE_SHA"; then
+              exit 0
+            fi
+          done
+
+          if [ "$mergeable" = false ]; then
+            echo "::error::PR #$PR_NUMBER still conflicts with main; comment '@dependabot rebase' or resolve it manually"
+          else
+            echo "::error::Could not merge PR #$PR_NUMBER"
+          fi
+          exit 1
