@@ -23,6 +23,11 @@ final class SocketConnection: Sendable {
     }
   }
 
+  func readToEOF() {
+    var discarded: [UInt8] = []
+    while read(into: &discarded) { discarded.removeAll(keepingCapacity: true) }
+  }
+
   func write(_ bytes: [UInt8]) -> Bool {
     var offset = 0
     while offset < bytes.count {

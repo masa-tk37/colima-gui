@@ -45,6 +45,7 @@ private func text(_ bytes: [UInt8]) -> String {
     try client.send(
       "POST /v1.43/containers/abc/stop?t=5&name=a%20b HTTP/1.1\r\nHost: docker\r\nContent-Length: 4\r\n\r\nping"
     )
+    client.finishSending()
     _ = client.readToEOF()
 
     #expect(await server.waitForRequests(count: 1))
@@ -58,6 +59,20 @@ private func text(_ bytes: [UInt8]) -> String {
     #expect(text(request.body) == "ping")
   }
 
+  @Test func keepsAConnectionThatSentABodyOpenUntilTheClientFinishes() throws {
+    let server = try TestUnixHTTPServer.start()
+    defer { server.stop() }
+    server.script(.reply(ScriptedReply(body: Array("ok".utf8))))
+
+    let client = try RawSocketClient(path: server.socketPath)
+    try client.send("POST /x HTTP/1.1\r\nContent-Length: 4\r\n\r\nping")
+    _ = try #require(client.read(untilContains: "\r\n\r\nok"))
+    #expect(client.read(timeout: .milliseconds(200)) == .timedOut)
+
+    client.finishSending()
+    #expect(client.readToEOF().reachedEOF)
+  }
+
   @Test func recordsRequestWithoutQueryAndDecodesChunkedBodies() async throws {
     let server = try TestUnixHTTPServer.start()
     defer { server.stop() }
@@ -66,6 +81,7 @@ private func text(_ bytes: [UInt8]) -> String {
     let client = try RawSocketClient(path: server.socketPath)
     try client.send("POST /x HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n")
     try client.send("2;ext=1\r\nde\r\n0\r\nTrailer: v\r\n\r\n")
+    client.finishSending()
     _ = client.readToEOF()
 
     #expect(await server.waitForRequests(count: 1))

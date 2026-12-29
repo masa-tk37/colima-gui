@@ -70,6 +70,11 @@ final class RawSocketClient {
     }
   }
 
+  /// The server keeps a connection that sent a request body open until the client is done with it.
+  func finishSending() {
+    Darwin.shutdown(fd, SHUT_WR)
+  }
+
   func read(timeout: Duration = .seconds(10)) -> RawReadOutcome {
     var descriptor = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
     let milliseconds = Int32(

@@ -182,7 +182,13 @@ final class TestUnixHTTPServer: Sendable {
     if !bodyless, request.method != "HEAD" {
       bytes += reply.body.prefix(reply.truncatedBodyLength ?? reply.body.count)
     }
-    _ = connection.write(bytes)
+    guard connection.write(bytes) else { return }
+
+    // AsyncHTTPClient ends a request body in a separate write and fails the request if the connection closes
+    // before it, even when the whole response has arrived. `stop()` ends the wait for a client that never closes.
+    if !request.body.isEmpty, reply.truncatedBodyLength == nil {
+      connection.readToEOF()
+    }
   }
 
   private func waitOnGate(_ gate: ResponseGate) -> Bool {
@@ -202,8 +208,7 @@ final class TestUnixHTTPServer: Sendable {
     guard connection.write(Array(head.utf8)) else { return }
 
     stream.attach(connection)
-    var discarded: [UInt8] = []
-    while connection.read(into: &discarded) { discarded.removeAll(keepingCapacity: true) }
+    connection.readToEOF()
     stream.detach()
   }
 }
